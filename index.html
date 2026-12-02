@@ -181,6 +181,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .choice.pick{border-color:var(--acc);background:var(--acc-soft)}
 .exfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .disc{color:var(--mute);font-size:12.5px;margin-top:8px}
+.copyright{margin:18px 4px 28px;padding-top:12px;border-top:1px solid var(--line,#e5dfd2);text-align:center}
 </style>
 </head>
 <body>
@@ -632,6 +633,7 @@ function renderExam(){
   const allAns=q.picks.every(i=>q.sel[it.qs[i].n]!==undefined);
   html+=`<div class="exfoot">${q.done?`<button class="btn pri" id="exnext">Tiếp tục → (Enter)</button>`:`<button class="btn pri" id="exsubmit" ${allAns?"":"disabled"}>Nộp đáp án (Enter)</button>`}</div>
    <p class="disc">Đáp án và giải thích do Claude tự giải từ đề (PDF không kèm đáp án). Có thể có sai sót — nếu thấy đáp án lạ, hãy đối chiếu với đáp án chính thức.</p></div></div></div>`;
+  html+=`<p class="disc copyright">© Các câu hỏi và đoạn văn trong phần Luyện đề thuộc bản quyền của <b>ETS (Educational Testing Service)</b>, trích từ sách ETS TOEIC Reading. Chỉ dùng cho mục đích tự học cá nhân, phi thương mại. TOEIC là nhãn hiệu đã đăng ký của ETS. Trang này không liên kết với hay được ETS bảo trợ.</p>`;
   $("#main").innerHTML=html;bindExamBar();
   document.querySelectorAll(".choice[data-q]").forEach(b=>b.onclick=()=>{if(S.exq.done)return;S.exq.sel[+b.dataset.q]=+b.dataset.k;renderExam()});
   const sb=$("#exsubmit");if(sb)sb.onclick=submitExam;
