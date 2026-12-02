@@ -528,15 +528,19 @@ function drawQ(){
   else{
     const inp=$("#ans");inp.focus();
     $("#sub").onclick=()=>answerQ(inp.value);$("#skip").onclick=()=>answerQ("");
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();answerQ(inp.value)}});
     const rl=$("#relisten");if(rl)rl.onclick=()=>say(q.v.w);
     if(q.listen)setTimeout(()=>say(q.v.w),250);
   }
 }
 function answerQ(a){
   const z=S.qz,q=z.qs[z.i];if(z.answered)return;z.answered=true;
+  try{answerQ2(a,z,q)}catch(err){console.error(err);const nb=$("#fb");if(nb)nb.innerHTML=`<div class="fb no"><b class="t">Đáp án: <u>${esc(q.v.w)}</u></b><div class="row2" style="margin-top:12px"><button class="btn pri" id="next">Câu tiếp theo (Enter)</button></div></div>`;const n=$("#next");if(n)n.onclick=nextQ}
+}
+function answerQ2(a,z,q){
   let ok;
   if(q.opts)ok=a===q.ans;else ok=strip(String(a).trim())===strip(q.v.w);
-  record(q.v,ok);if(ok)z.ok++;else z.wrong.push(q.v);
+  try{record(q.v,ok)}catch(e){S.stats={};console.error(e)}if(ok)z.ok++;else z.wrong.push(q.v);
   if(q.opts)document.querySelectorAll(".choice").forEach((b,i)=>{b.disabled=true;if(i===q.ans)b.classList.add("right");else if(i===a)b.classList.add("wrong")});
   else{const inp=$("#ans");inp.disabled=true;["sub","skip"].forEach(id=>{const e=$("#"+id);e&&(e.disabled=true)})}
   const v=q.v;
