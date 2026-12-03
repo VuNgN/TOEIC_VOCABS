@@ -391,14 +391,64 @@ function showText(title,text){
   $("#dclose").onclick=()=>d.classList.remove("open");
   $("#dcopy").onclick=async()=>{try{await navigator.clipboard.writeText(text);toast("Đã sao chép")}catch(e){$("#dta").select();toast("Hãy nhấn Ctrl/Cmd+C để sao chép")}};
 }
+/* sao lưu: nén (deflate) + mã hoá AES-256-GCM, khoá từ mật khẩu qua PBKDF2-SHA256 */
+const B64={enc:u=>{let t="";for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")},
+  dec:t=>{t=t.replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const r=atob(t),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}};
+async function pipeStream(u8,T){const st=new Blob([u8]).stream().pipeThrough(new T("deflate-raw"));return new Uint8Array(await new Response(st).arrayBuffer())}
+const zip=u8=>pipeStream(u8,CompressionStream),unzip=u8=>pipeStream(u8,DecompressionStream);
+async function deriveKey(pw,salt){
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function sealBackup(obj,pw){
+  if(!(window.crypto&&crypto.subtle))throw new Error("nocrypto");
+  let raw=new TextEncoder().encode(JSON.stringify(obj)),flag=0;
+  if(typeof CompressionStream!=="undefined"){try{raw=await zip(raw);flag=1}catch(e){}}
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await deriveKey(pw,salt),raw));
+  const out=new Uint8Array(1+16+12+ct.length);out[0]=flag;out.set(salt,1);out.set(iv,17);out.set(ct,29);
+  return "TV1."+B64.enc(out);
+}
+async function openBackup(code,pw){
+  const u=B64.dec(code.trim().slice(4));if(u.length<46)throw new Error("bad");
+  const flag=u[0],salt=u.slice(1,17),iv=u.slice(17,29),ct=u.slice(29);
+  let raw;try{raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv},await deriveKey(pw,salt),ct))}catch(e){throw new Error("pw")}
+  if(flag===1)raw=await unzip(raw);
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+function snapshot(){return{v:1,sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex}}
+function applySnapshot(j){
+  S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};S.srs=j.srs||{};
+  if(j.srsDay)S.srsDay=j.srsDay;if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);save();
+}
 function backupDlg(){
   const d=$("#dlg"),b=$("#dlgbox");
-  const data=JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats});
-  b.innerHTML=`<b>Sao lưu / khôi phục tiến độ</b><div class="hint" style="margin:0">Tiến độ lưu trong trình duyệt này. Sao chép đoạn mã dưới đây để lưu lại; dán mã cũ vào rồi bấm “Khôi phục” để nạp lại.</div><textarea id="dta"></textarea><div class="row2"><button class="btn" id="dcopy">Sao chép</button><button class="btn" id="drestore">Khôi phục từ mã đã dán</button><button class="btn pri" id="dclose">Đóng</button></div>`;
-  $("#dta").value=data;d.classList.add("open");
+  b.innerHTML=`<b>Sao lưu / khôi phục tiến độ</b>
+    <div class="hint" style="margin:0">Mã sao lưu được <b>nén và mã hoá AES-256</b> bằng mật khẩu của bạn nên ngắn gọn và chỉ ai biết mật khẩu mới đọc được. Bao gồm: từ đã thuộc/★/đã chọn, thống kê luyện tập, lịch ôn flashcard, tiến độ luyện đề. <b>Quên mật khẩu thì không khôi phục được.</b></div>
+    <input id="bpw" type="password" autocomplete="off" placeholder="Mật khẩu (tối thiểu 6 ký tự)" style="padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);width:100%">
+    <textarea id="dta" placeholder="Bấm “Tạo mã sao lưu”, hoặc dán mã cũ (bắt đầu bằng TV1.) vào đây rồi bấm “Khôi phục”"></textarea>
+    <div class="hint" id="binfo" style="margin:0"></div>
+    <div class="row2"><button class="btn pri" id="bmake">Tạo mã sao lưu</button><button class="btn" id="dcopy">Sao chép</button><button class="btn" id="drestore">Khôi phục từ mã đã dán</button><button class="btn" id="dclose">Đóng</button></div>`;
+  d.classList.add("open");
+  const busy=(on,t)=>{["bmake","drestore"].forEach(i=>$("#"+i).disabled=on);$("#binfo").textContent=t||""};
   $("#dclose").onclick=()=>d.classList.remove("open");
-  $("#dcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#dta").value);toast("Đã sao chép")}catch(e){$("#dta").select();toast("Hãy nhấn Ctrl/Cmd+C")}};
-  $("#drestore").onclick=()=>{try{const j=JSON.parse($("#dta").value);S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};save();d.classList.remove("open");toast("Đã khôi phục");setTab(S.tab)}catch(e){toast("Mã không hợp lệ")}};
+  $("#dcopy").onclick=async()=>{const v=$("#dta").value;if(!v)return;try{await navigator.clipboard.writeText(v);toast("Đã sao chép")}catch(e){$("#dta").select();toast("Hãy nhấn Ctrl/Cmd+C")}};
+  $("#bmake").onclick=async()=>{
+    const pw=$("#bpw").value;if(pw.length<6){toast("Mật khẩu cần ít nhất 6 ký tự");return}
+    busy(true,"Đang mã hoá…");
+    try{const c=await sealBackup(snapshot(),pw);$("#dta").value=c;$("#binfo").textContent=`Đã tạo mã (${c.length} ký tự). Hãy sao chép và cất ở nơi an toàn.`;$("#dta").select()}
+    catch(e){$("#binfo").textContent=e.message==="nocrypto"?"Trình duyệt không hỗ trợ mã hoá ở địa chỉ này (cần https).":"Không tạo được mã sao lưu."}
+    busy(false,$("#binfo").textContent);
+  };
+  $("#drestore").onclick=async()=>{
+    const code=$("#dta").value.trim();if(!code){toast("Hãy dán mã sao lưu vào ô");return}
+    try{
+      let j;
+      if(code.startsWith("TV1.")){const pw=$("#bpw").value;if(!pw){toast("Nhập mật khẩu đã dùng khi sao lưu");return}busy(true,"Đang giải mã…");j=await openBackup(code,pw)}
+      else j=JSON.parse(code);
+      applySnapshot(j);d.classList.remove("open");toast("Đã khôi phục");setTab(S.tab);renderHead();
+    }catch(e){busy(false,"");toast(e.message==="pw"?"Sai mật khẩu hoặc mã bị hỏng":"Mã không hợp lệ")}
+  };
 }
 $("#dlg").addEventListener("click",e=>{if(e.target.id==="dlg")$("#dlg").classList.remove("open")});
 
