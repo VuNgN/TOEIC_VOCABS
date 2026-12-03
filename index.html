@@ -63,6 +63,8 @@ nav.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-
 .row:hover{background:var(--soft)}
 .row.cur{background:var(--acc-soft);box-shadow:inset 3px 0 0 var(--acc)}
 .row .w{font-weight:600;font-size:16px}
+.ipa{font-family:"Noto Sans","Segoe UI","Lucida Sans Unicode","DejaVu Sans",system-ui,sans-serif;color:var(--mute);font-weight:400;font-style:normal}
+.row .w .ipa{display:block;font-size:12px;margin-top:1px}
 .row .w small{font-weight:400;color:var(--mute);font-style:italic;margin-left:6px;font-size:12px}
 .row .vi{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row.known .w,.row.known .vi{opacity:.55}
@@ -323,11 +325,12 @@ function renderList(){
   $("#goquiz").onclick=()=>{S.qcfg.src="sel";setTab("quiz")};
   bindRows();
 }
+function ipa(v){return v.ip?`/${esc(v.ip)}/`:""}
 function rowHtml(v,i){
   return `<li class="row${i===S.cur?" cur":""}${S.known.has(v.id)?" known":""}" data-i="${i}" data-id="${v.id}">
     <input type="checkbox" class="cb" aria-label="Chọn ${esc(v.w)}" ${S.sel.has(v.id)?"checked":""}>
     <button class="star${S.star.has(v.id)?" on":""}" aria-label="Đánh dấu" title="Đánh dấu ★">★</button>
-    <div class="w">${esc(v.w)}<small>${esc(v.pos)}</small></div>
+    <div class="w">${esc(v.w)}<small>${esc(v.pos)}</small><span class="ipa">${ipa(v)}</span></div>
     <div class="vi">${esc(v.vi)}</div>
     <div class="meta">${dots(v)}<span class="chip ${v.tier}" title="Xuất hiện ${v.f} lần trong tài liệu">${v.f}×</span></div></li>`;
 }
@@ -395,6 +398,7 @@ function renderDetail(){
   <div class="hd"><div class="tags"><span class="chip ${v.tier}">${TIER[v.tier]} · ${v.f}×</span><span class="chip pos">${esc(v.pos)}</span><span class="chip">${esc(TOPIC[v.cat])}</span></div>
     <button class="iconbtn" id="dx" aria-label="Đóng" title="Đóng (Esc)">✕</button></div>
   <h2>${esc(v.w)} ${canSpeak?`<button class="iconbtn" data-say="${esc(v.w)}" aria-label="Phát âm" title="Phát âm">🔊</button>`:""}</h2>
+  ${v.ip?`<div class="ipa" style="margin:-4px 0 8px;font-size:16px">${ipa(v)} <span style="font-size:12px">· Anh–Mỹ</span></div>`:""}
   <div class="vi-big">${esc(v.vi)}</div>
   <div class="sec"><h4>Định nghĩa (English)</h4><div>${esc(v.df)}</div></div>
   <div class="sec"><h4>Từ đồng nghĩa</h4><div class="tags">${v.syn.map(synChip).join("")||"—"}</div></div>
@@ -626,8 +630,8 @@ function drawFlash(){
     $("#fback").onclick=()=>{S.fc=null;renderFlash()};return;
   }
   const v=V[f.deck[f.i]];const front=c.dir==="en2vi";
-  const faceFront=front?`<div class="lbl">Từ vựng</div><div class="big">${esc(v.w)}</div><div class="chip pos">${esc(v.pos)}</div>`:`<div class="lbl">Nghĩa</div><div class="big vi">${esc(v.vi)}</div><div class="chip pos">${esc(v.pos)}</div>`;
-  const faceBack=`<div class="big${front?" vi":""}" style="${front?"":"font-size:40px"}">${esc(front?v.vi:v.w)}</div><div>${esc(v.df)}</div><div class="tags" style="justify-content:center">${v.syn.map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div><div class="ex"><div class="en">${hl(v,v.ex)}</div><div class="vn">${esc(v.exvi)}</div></div>`;
+  const faceFront=front?`<div class="lbl">Từ vựng</div><div class="big">${esc(v.w)}</div><div class="ipa" style="font-size:18px;margin-bottom:6px">${ipa(v)}</div><div class="chip pos">${esc(v.pos)}</div>`:`<div class="lbl">Nghĩa</div><div class="big vi">${esc(v.vi)}</div><div class="chip pos">${esc(v.pos)}</div>`;
+  const faceBack=`<div class="big${front?" vi":""}" style="${front?"":"font-size:40px"}">${esc(front?v.vi:v.w)}</div>${front?"":`<div class="ipa" style="font-size:18px;margin-bottom:6px">${ipa(v)}</div>`}<div>${esc(v.df)}</div><div class="tags" style="justify-content:center">${v.syn.map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div><div class="ex"><div class="en">${hl(v,v.ex)}</div><div class="vn">${esc(v.exvi)}</div></div>`;
   const isNew=srs&&!S.srs[v.w];
   let btns;
   if(!srs)btns=`<button class="btn" id="fno">← Chưa nhớ</button>${canSpeak?`<button class="btn" id="fsay">🔊 Phát âm</button>`:""}<button class="btn pri" id="fyes">Nhớ rồi →</button>`;
