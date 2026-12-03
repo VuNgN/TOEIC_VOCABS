@@ -79,6 +79,11 @@ nav.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-
   .row .vi{grid-column:3 / 5;grid-row:2}
   .row .meta{grid-column:4;grid-row:1}
 }
+[hidden]{display:none!important}
+.pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:10px 12px;border-top:1px solid var(--line);font-size:13px}
+.pager .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pager .gap{color:var(--mute);padding:0 2px}
+.pager select{margin-left:8px}
 .hint{color:var(--mute);font-size:12.5px;margin-top:10px}
 kbd{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:var(--soft);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px}
 /* drawer */
@@ -229,12 +234,12 @@ const byWord=new Map(V.map(v=>[v.w.toLowerCase(),v]));
 /* ---------- state ---------- */
 const BANK=window.BANK||[];
 const S={ex:{stats:{},seen:{}},excfg:{part:5,mode:"rand",test:"",all:false},exq:null,exsess:{c:0,x:0},sel:new Set(),known:new Set(),star:new Set(),stats:{},srs:{},srsDay:{d:0,n:0},tab:"list",
-  f:{q:"",cat:"",tier:"",status:"",sort:"freq"},cur:0,open:null,
+  f:{q:"",cat:"",tier:"",status:"",sort:"freq"},cur:0,page:0,lcfg:{size:30},open:null,
   fc:null,qz:null,qcfg:{src:"sel",modes:["en2vi","vi2en","cloze","syn","type"],n:10},fcfg:{src:"all",dir:"en2vi",shuffle:false,mode:"srs",newPerDay:10}};
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(!j)return;
   S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};S.srs=j.srs||{};if(j.srsDay)S.srsDay=j.srsDay;
-  if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);if(j.excfg)Object.assign(S.excfg,j.excfg);if(j.qcfg)Object.assign(S.qcfg,j.qcfg);if(j.fcfg)Object.assign(S.fcfg,j.fcfg);}catch(e){}}
-let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex,excfg:S.excfg,qcfg:S.qcfg,fcfg:S.fcfg}))}catch(e){}},200)}
+  if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);if(j.excfg)Object.assign(S.excfg,j.excfg);if(j.qcfg)Object.assign(S.qcfg,j.qcfg);if(j.fcfg)Object.assign(S.fcfg,j.fcfg);if(j.lcfg)Object.assign(S.lcfg,j.lcfg);}catch(e){}}
+let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex,excfg:S.excfg,qcfg:S.qcfg,fcfg:S.fcfg,lcfg:S.lcfg}))}catch(e){}},200)}
 load();
 
 /* ---------- helpers ---------- */
@@ -280,7 +285,7 @@ function renderHead(){
 
 /* ---------- LIST ---------- */
 function renderList(){
-  view=filtered();if(S.cur>=view.length)S.cur=Math.max(0,view.length-1);
+  view=filtered();if(S.cur>=view.length)S.cur=Math.max(0,view.length-1);clampPage();
   const f=S.f;
   const opt=(o,cur)=>Object.entries(o).map(([k,l])=>`<option value="${k}"${cur===k?" selected":""}>${esc(l)}</option>`).join("");
   $("#main").innerHTML=`
@@ -294,21 +299,25 @@ function renderList(){
     </div>
     <div class="selbar">
       <span><b>${view.length}</b> từ hiển thị · <b>${S.sel.size}</b> đã chọn</span><span class="grow"></span>
-      <button class="btn sm" id="selall">Chọn tất cả đang hiển thị</button>
+      <button class="btn sm" id="selpage">Chọn trang này</button>
+      <button class="btn sm" id="selall"></button>
       <button class="btn sm" id="selnone">Bỏ chọn hết</button>
       <button class="btn sm" id="export">Xuất CSV</button>
       <button class="btn sm" id="backup">Sao lưu tiến độ</button>
       <button class="btn pri sm" id="goflash" ${S.sel.size?"":"disabled"}>Flashcard (${S.sel.size})</button>
       <button class="btn pri sm" id="goquiz" ${S.sel.size?"":"disabled"}>Luyện tập (${S.sel.size})</button>
     </div>
-    <ul class="rows" id="rows">${view.length?view.map(rowHtml).join(""):`<li class="empty">Không có từ nào khớp bộ lọc.</li>`}</ul>
+    <ul class="rows" id="rows">${rowsHtml()}</ul>
+    <div class="pager" id="pager">${pagerHtml()}</div>
   </section>
   <p class="hint"><kbd>j</kbd>/<kbd>k</kbd> di chuyển · <kbd>Enter</kbd> mở chi tiết · <kbd>x</kbd> chọn · <kbd>s</kbd> đánh dấu ★ · <kbd>m</kbd> đã thuộc · <kbd>/</kbd> tìm kiếm · trong chi tiết: <kbd>h</kbd>/<kbd>l</kbd> từ trước/sau, <kbd>Esc</kbd> đóng.<br>Tần suất = số lần từ (và các dạng biến đổi thường gặp) xuất hiện trong tài liệu bạn gửi. Từ “Nên biết” ít xuất hiện trong riêng tài liệu này nhưng là từ nền tảng của đề TOEIC (Part 5–7).</p>`;
-  $("#q").addEventListener("input",e=>{S.f.q=e.target.value;S.cur=0;refreshRows()});
-  for(const [id,k] of [["fcat","cat"],["ftier","tier"],["fstatus","status"],["fsort","sort"]])$("#"+id).addEventListener("change",e=>{S.f[k]=e.target.value;S.cur=0;renderList()});
+  $("#q").addEventListener("input",e=>{S.f.q=e.target.value;S.cur=0;S.page=0;refreshRows()});
+  for(const [id,k] of [["fcat","cat"],["ftier","tier"],["fstatus","status"],["fsort","sort"]])$("#"+id).addEventListener("change",e=>{S.f[k]=e.target.value;S.cur=0;S.page=0;renderList()});
   $("#selall").onclick=()=>{view.forEach(v=>S.sel.add(v.id));save();renderList();renderHead()};
+  $("#selpage").onclick=()=>{pageItems().forEach(v=>S.sel.add(v.id));save();renderList();renderHead()};
+  updateBar();
   $("#selnone").onclick=()=>{S.sel.clear();save();renderList();renderHead()};
-  $("#export").onclick=()=>showText("Xuất CSV (danh sách đang hiển thị)",toCSV(view));
+  $("#export").onclick=()=>showText("Xuất CSV (toàn bộ danh sách đang lọc)",toCSV(view));
   $("#backup").onclick=backupDlg;
   $("#goflash").onclick=()=>{S.fcfg.src="sel";setTab("flash")};
   $("#goquiz").onclick=()=>{S.qcfg.src="sel";setTab("quiz")};
@@ -324,11 +333,40 @@ function rowHtml(v,i){
 }
 function refreshRows(){
   view=filtered();const ul=$("#rows");if(!ul)return;
-  ul.innerHTML=view.length?view.map(rowHtml).join(""):`<li class="empty">Không có từ nào khớp bộ lọc.</li>`;
-  const sb=$(".selbar span");if(sb)sb.innerHTML=`<b>${view.length}</b> từ hiển thị · <b>${S.sel.size}</b> đã chọn`;
+  if(S.cur>=view.length)S.cur=Math.max(0,view.length-1);
+  drawPage();updateBar();
+}
+/* ---- phân trang: view = toàn bộ danh sách đã lọc; S.sel là nguồn sự thật cho checkbox nên đổi trang không mất lựa chọn ---- */
+function pageCount(){return Math.max(1,Math.ceil(view.length/S.lcfg.size))}
+function clampPage(){S.page=Math.max(0,Math.min(pageCount()-1,S.page))}
+function pageItems(){const a=S.page*S.lcfg.size;return view.slice(a,a+S.lcfg.size)}
+function rowsHtml(){clampPage();if(!view.length)return `<li class="empty">Không có từ nào khớp bộ lọc.</li>`;const a=S.page*S.lcfg.size;return pageItems().map((v,k)=>rowHtml(v,a+k)).join("")}
+function pagerHtml(){
+  const n=pageCount(),c=S.page,set=new Set([0,n-1,c-1,c,c+1]);if(c<2)set.add(2);if(c>n-3)set.add(n-3);
+  const ps=[...set].filter(x=>x>=0&&x<n).sort((a,b)=>a-b);let h=`<button class="btn sm" data-p="${c-1}" ${c?"":"disabled"} aria-label="Trang trước">‹</button>`,last=-1;
+  for(const x of ps){if(last>=0&&x-last>1)h+=`<span class="gap">…</span>`;h+=`<button class="btn sm${x===c?" on":""}" data-p="${x}"${x===c?' aria-current="page"':""}>${x+1}</button>`;last=x}
+  h+=`<button class="btn sm" data-p="${c+1}" ${c<n-1?"":"disabled"} aria-label="Trang sau">›</button>`;
+  h+=`<select id="psize" aria-label="Số từ mỗi trang">${[30,60,100].map(z=>`<option value="${z}"${z===S.lcfg.size?" selected":""}>${z} từ/trang</option>`).join("")}</select>`;
+  return h;
+}
+function drawPage(){
+  clampPage();const ul=$("#rows");if(!ul)return;ul.innerHTML=rowsHtml();
+  const pg=$("#pager");if(pg){pg.innerHTML=pagerHtml();pg.hidden=!view.length}
   bindRows();
 }
+function goPage(p){
+  S.page=Math.max(0,Math.min(pageCount()-1,p));const a=S.page*S.lcfg.size;
+  if(S.cur<a||S.cur>=a+S.lcfg.size)S.cur=a;
+  drawPage();const c=$("#rows");c&&c.scrollIntoView({block:"start"});
+}
+function updateBar(){
+  const sb=$(".selbar span");if(sb)sb.innerHTML=`<b>${view.length}</b> từ${pageCount()>1?` · trang <b>${S.page+1}</b>/${pageCount()}`:""} · <b>${S.sel.size}</b> đã chọn`;
+  const a=$("#selall");if(a)a.textContent=pageCount()>1?`Chọn cả ${view.length} từ đang lọc`:"Chọn tất cả đang hiển thị";
+  const b=$("#selpage");if(b)b.hidden=pageCount()<2;
+}
 function bindRows(){
+  const pg=$("#pager");if(pg){pg.onclick=e=>{const b=e.target.closest("button[data-p]");if(b&&!b.disabled){goPage(+b.dataset.p);updateBar()}};
+    const sz=$("#psize");if(sz)sz.onchange=e=>{S.lcfg.size=+e.target.value;save();S.page=Math.floor(S.cur/S.lcfg.size);drawPage();updateBar()}}
   const ul=$("#rows");if(!ul)return;
   ul.onclick=e=>{
     const li=e.target.closest(".row");if(!li)return;const id=+li.dataset.id;
@@ -337,7 +375,7 @@ function bindRows(){
     S.cur=+li.dataset.i;openDetail(id);
   };
 }
-function updateSelUI(){renderHead();const sb=$(".selbar span");if(sb)sb.innerHTML=`<b>${view.length}</b> từ hiển thị · <b>${S.sel.size}</b> đã chọn`;
+function updateSelUI(){renderHead();updateBar();
   for(const id of ["goflash","goquiz"]){const b=$("#"+id);if(b){b.disabled=!S.sel.size;b.textContent=(id==="goflash"?"Flashcard":"Luyện tập")+` (${S.sel.size})`}}}
 function toCSV(rows){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
   return ["word,pos,meaning_vi,definition,synonyms,example,example_vi,collocations,topic,count_in_doc"].concat(rows.map(v=>[v.w,v.pos,v.vi,v.df,v.syn.join("; "),v.ex,v.exvi,v.col.join("; "),TOPIC[v.cat],v.f].map(q).join(","))).join("\n")}
@@ -348,7 +386,7 @@ function closeDetail(){S.open=null;$("#bd").classList.remove("open");$("#drawer"
 function stepDetail(d){
   const ids=(S.tab==="list"?view:V).map(v=>v.id);const i=ids.indexOf(S.open);if(i<0)return;
   const n=Math.max(0,Math.min(ids.length-1,i+d));S.open=ids[n];if(S.tab==="list"){S.cur=n}renderDetail();$("#drawer").scrollTop=0;
-  if(S.tab==="list"){document.querySelectorAll(".row").forEach(r=>r.classList.toggle("cur",+r.dataset.i===S.cur));const c=document.querySelector(".row.cur");c&&c.scrollIntoView({block:"nearest"})}
+  if(S.tab==="list")moveCur();
 }
 function renderDetail(){
   const v=V[S.open];if(!v)return;const s=S.stats[v.w]||{c:0,x:0};
@@ -894,7 +932,7 @@ document.addEventListener("keydown",e=>{
     else if(q.opts&&/^[1-4]$/.test(k)&&+k<=q.opts.length)answerQ(+k-1);
   }
 });
-function moveCur(){document.querySelectorAll(".row").forEach(r=>r.classList.toggle("cur",+r.dataset.i===S.cur));const c=document.querySelector(".row.cur");c&&c.scrollIntoView({block:"nearest"})}
+function moveCur(){const p=Math.floor(S.cur/S.lcfg.size);if(p!==S.page){S.page=p;drawPage();updateBar()}document.querySelectorAll(".row").forEach(r=>r.classList.toggle("cur",+r.dataset.i===S.cur));const c=document.querySelector(".row.cur");c&&c.scrollIntoView({block:"nearest"})}
 
 setTab("list");
 })();
