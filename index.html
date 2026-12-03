@@ -124,6 +124,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .srsbox small{display:block;font-size:11px;margin-top:2px}
 .fcbtns .grade{min-width:92px;display:flex;flex-direction:column;gap:2px;align-items:center;padding:9px 12px}
 .fcbtns .grade small{font-size:11px;opacity:.75}
+.fcbtns kbd{font-size:11px;padding:0 5px;margin-right:3px;background:rgba(0,0,0,.06)}
 .grade.again{border-color:#d96b5f;color:#b3402f}.grade.hard{border-color:#d9a24a;color:#8a5d10}.grade.good{border-color:#5b9a6b;color:#2f6b3e}.grade.easy{border-color:#5a86c9;color:#2d5596}
 /* quiz */
 .q{padding:22px}
@@ -494,8 +495,8 @@ function drawFlash(){
   const isNew=srs&&!S.srs[v.w];
   let btns;
   if(!srs)btns=`<button class="btn" id="fno">← Chưa nhớ</button>${canSpeak?`<button class="btn" id="fsay">🔊 Phát âm</button>`:""}<button class="btn pri" id="fyes">Nhớ rồi →</button>`;
-  else if(!f.flip)btns=`<button class="btn pri" id="fflip">Lật thẻ (Space)</button>${canSpeak?`<button class="btn" id="fsay">🔊 Phát âm</button>`:""}`;
-  else btns=GRADES.map(([l,k],g)=>{const prevd=f.failed.has(v.id)&&g>0?srsNext(v,Math.min(g,2)).int:srsNext(v,g).int;return `<button class="btn grade ${k}" data-g="${g}"><b>${l}</b><small>${g===0?"lặp lại ngay":fmtIv(prevd)}</small></button>`}).join("");
+  else if(!f.flip)btns=`<button class="btn pri" id="fflip"><kbd>Space</kbd> Lật thẻ</button>${canSpeak?`<button class="btn" id="fsay">🔊 Phát âm</button>`:""}`;
+  else btns=GRADES.map(([l,k],g)=>{const prevd=f.failed.has(v.id)&&g>0?srsNext(v,Math.min(g,2)).int:srsNext(v,g).int;return `<button class="btn grade ${k}" data-g="${g}"><b><kbd>${g+1}</kbd> ${l}</b><small>${g===0?"lặp lại ngay":fmtIv(prevd)}</small></button>`}).join("");
   $("#main").innerHTML=`<div class="fc-wrap">
     <div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>${srs?"Đã ôn":"Đã nhớ"} ${f.done}/${f.total}${isNew?` · <b style="color:var(--acc)">từ mới</b>`:""}</span><span>Còn ${f.deck.length-f.i} thẻ</span></div>
     <div class="progress"><div style="width:${f.done/f.total*100}%"></div></div>
