@@ -396,18 +396,66 @@ const B64={enc:u=>{let t="";for(let i=0;i<u.length;i+=8192)t+=String.fromCharCod
   dec:t=>{t=t.replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const r=atob(t),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}};
 async function pipeStream(u8,T){const st=new Blob([u8]).stream().pipeThrough(new T("deflate-raw"));return new Uint8Array(await new Response(st).arrayBuffer())}
 const zip=u8=>pipeStream(u8,CompressionStream),unzip=u8=>pipeStream(u8,DecompressionStream);
+/* ---- định dạng gọn: mã hoá từ bằng hash 16-bit, số nguyên độ dài biến đổi, nén deflate, AES-GCM (tag 64-bit, IV suy ra từ khoá) ---- */
+const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}h>>>=0;return((h>>>16)^h)&0xFFFF};
+const h16=(seed,w)=>fnv(seed+"|"+w);
+const BASE=19999;
+function examKeys(){const k=[];BANK.forEach(it=>it.qs.forEach(q=>k.push(it.id+"#"+q.n)));return k}
+function packSnap(){
+  let seed=0;for(;seed<256;seed++){if(new Set(V.map(v=>h16(seed,v.w))).size===V.length)break}if(seed===256)seed=0;
+  const w=[],u8=x=>w.push(x&255),vi=n=>{n=Math.max(0,Math.round(n)||0);while(n>=128){w.push((n&127)|128);n=Math.floor(n/128)}w.push(n)};
+  u8(seed);const sd=S.srsDay;vi(sd&&sd.d?sd.d-BASE:0);vi(sd?sd.n:0);
+  const recs=[];
+  for(const v of V){const f=(S.sel.has(v.id)?1:0)|(S.known.has(v.id)?2:0)|(S.star.has(v.id)?4:0),st=S.stats[v.w],sr=S.srs[v.w];
+    if(!f&&!st&&!sr)continue;recs.push([h16(seed,v.w),f|(st?8:0)|(sr?16:0),st,sr])}
+  recs.sort((a,b)=>a[0]-b[0]);vi(recs.length);let prev=0;
+  for(const[h,f,st,sr]of recs){vi(h-prev);prev=h;u8(f);
+    if(st){vi(st.c);vi(st.x);vi(st.streak)}
+    if(sr){u8(Math.min(255,Math.max(0,Math.round((sr.ef-1.3)*50))));vi(sr.int);vi(sr.reps);vi(sr.lapses);vi(sr.due-BASE)}}
+  const EK=examKeys(),ix=new Map(EK.map((k,i)=>[k,i]));
+  const es=Object.keys(S.ex.stats||{}).filter(k=>ix.has(k)).map(k=>[ix.get(k),S.ex.stats[k]]).sort((a,b)=>a[0]-b[0]);
+  vi(es.length);prev=0;for(const[i,st]of es){vi(i-prev);prev=i;vi(st.c);vi(st.x)}
+  for(const part of[5,6,7]){const sn=[...new Set((S.ex.seen[part]||[]).filter(k=>ix.has(k)).map(k=>ix.get(k)))].sort((a,b)=>a-b);vi(sn.length);prev=0;for(const i of sn){vi(i-prev);prev=i}}
+  return new Uint8Array(w);
+}
+function unpackSnap(u){
+  let p=0;const u8=()=>{if(p>=u.length)throw new Error("bad");return u[p++]},vi=()=>{let n=0,m=1,b;do{b=u8();n+=(b&127)*m;m*=128}while(b&128);return n};
+  const seed=u8(),d=vi(),n=vi(),j={sel:[],known:[],star:[],stats:{},srs:{},srsDay:{d:d?d+BASE:0,n},ex:{stats:{},seen:{}}};
+  const hm=new Map(),bad=new Set();for(const v of V){const h=h16(seed,v.w);if(hm.has(h))bad.add(h);else hm.set(h,v)}
+  const cnt=vi();let prev=0;
+  for(let r=0;r<cnt;r++){prev+=vi();const f=u8(),v=hm.get(prev)&&!bad.has(prev)?hm.get(prev):null;let st=null,sr=null;
+    if(f&8)st={c:vi(),x:vi(),streak:vi()};
+    if(f&16){const ef=u8()/50+1.3;sr={ef,int:vi(),reps:vi(),lapses:vi(),due:vi()+BASE}}
+    if(!v)continue;if(f&1)j.sel.push(v.id);if(f&2)j.known.push(v.id);if(f&4)j.star.push(v.id);if(st)j.stats[v.w]=st;if(sr)j.srs[v.w]=sr}
+  const EK=examKeys(),en=vi();prev=0;
+  for(let r=0;r<en;r++){prev+=vi();const c=vi(),x=vi();if(EK[prev])j.ex.stats[EK[prev]]={c,x}}
+  for(const part of[5,6,7]){const k=vi();prev=0;const a=[];for(let r=0;r<k;r++){prev+=vi();if(EK[prev])a.push(EK[prev])}if(a.length)j.ex.seen[part]=a}
+  return j;
+}
+async function kdf(pw,salt){
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},km,352));
+  return{key:await crypto.subtle.importKey("raw",bits.slice(0,32),"AES-GCM",false,["encrypt","decrypt"]),iv:bits.slice(32,44)};
+}
+async function sealBackup(_,pw){
+  if(!(window.crypto&&crypto.subtle))throw new Error("nocrypto");
+  let raw=packSnap(),flag=0;
+  if(typeof CompressionStream!=="undefined"){try{const z=await zip(raw);if(z.length<raw.length){raw=z;flag=1}}catch(e){}}
+  const salt=crypto.getRandomValues(new Uint8Array(8));salt[0]=(salt[0]&0xFE)|flag;
+  const{key,iv}=await kdf(pw,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,tagLength:64},key,raw));
+  const out=new Uint8Array(8+ct.length);out.set(salt,0);out.set(ct,8);return B64.enc(out);
+}
+async function openBackupNew(code,pw){
+  const u=B64.dec(code);if(u.length<10)throw new Error("bad");
+  const salt=u.slice(0,8),flag=salt[0]&1,{key,iv}=await kdf(pw,salt);
+  let raw;try{raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv,tagLength:64},key,u.slice(8)))}catch(e){throw new Error("pw")}
+  if(flag)raw=await unzip(raw);return unpackSnap(raw);
+}
+/* định dạng cũ “TV1.” (JSON nén) — vẫn đọc được */
 async function deriveKey(pw,salt){
   const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
   return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-}
-async function sealBackup(obj,pw){
-  if(!(window.crypto&&crypto.subtle))throw new Error("nocrypto");
-  let raw=new TextEncoder().encode(JSON.stringify(obj)),flag=0;
-  if(typeof CompressionStream!=="undefined"){try{raw=await zip(raw);flag=1}catch(e){}}
-  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await deriveKey(pw,salt),raw));
-  const out=new Uint8Array(1+16+12+ct.length);out[0]=flag;out.set(salt,1);out.set(iv,17);out.set(ct,29);
-  return "TV1."+B64.enc(out);
 }
 async function openBackup(code,pw){
   const u=B64.dec(code.trim().slice(4));if(u.length<46)throw new Error("bad");
@@ -424,9 +472,9 @@ function applySnapshot(j){
 function backupDlg(){
   const d=$("#dlg"),b=$("#dlgbox");
   b.innerHTML=`<b>Sao lưu / khôi phục tiến độ</b>
-    <div class="hint" style="margin:0">Mã sao lưu được <b>nén và mã hoá AES-256</b> bằng mật khẩu của bạn nên ngắn gọn và chỉ ai biết mật khẩu mới đọc được. Bao gồm: từ đã thuộc/★/đã chọn, thống kê luyện tập, lịch ôn flashcard, tiến độ luyện đề. <b>Quên mật khẩu thì không khôi phục được.</b></div>
+    <div class="hint" style="margin:0">Mã sao lưu được <b>đóng gói gọn, nén và mã hoá AES-256</b> bằng mật khẩu của bạn nên rất ngắn và chỉ ai biết mật khẩu mới đọc được. Bao gồm: từ đã thuộc/★/đã chọn, thống kê luyện tập, lịch ôn flashcard, tiến độ luyện đề. <b>Quên mật khẩu thì không khôi phục được.</b></div>
     <input id="bpw" type="password" autocomplete="off" placeholder="Mật khẩu (tối thiểu 6 ký tự)" style="padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);width:100%">
-    <textarea id="dta" placeholder="Bấm “Tạo mã sao lưu”, hoặc dán mã cũ (bắt đầu bằng TV1.) vào đây rồi bấm “Khôi phục”"></textarea>
+    <textarea id="dta" placeholder="Bấm “Tạo mã sao lưu”, hoặc dán mã sao lưu cũ vào đây rồi bấm “Khôi phục”"></textarea>
     <div class="hint" id="binfo" style="margin:0"></div>
     <div class="row2"><button class="btn pri" id="bmake">Tạo mã sao lưu</button><button class="btn" id="dcopy">Sao chép</button><button class="btn" id="drestore">Khôi phục từ mã đã dán</button><button class="btn" id="dclose">Đóng</button></div>`;
   d.classList.add("open");
@@ -444,8 +492,8 @@ function backupDlg(){
     const code=$("#dta").value.trim();if(!code){toast("Hãy dán mã sao lưu vào ô");return}
     try{
       let j;
-      if(code.startsWith("TV1.")){const pw=$("#bpw").value;if(!pw){toast("Nhập mật khẩu đã dùng khi sao lưu");return}busy(true,"Đang giải mã…");j=await openBackup(code,pw)}
-      else j=JSON.parse(code);
+      if(code[0]==="{")j=JSON.parse(code);
+      else{const pw=$("#bpw").value;if(!pw){toast("Nhập mật khẩu đã dùng khi sao lưu");return}busy(true,"Đang giải mã…");j=code.startsWith("TV1.")?await openBackup(code,pw):await openBackupNew(code.replace(/\s+/g,""),pw)}
       applySnapshot(j);d.classList.remove("open");toast("Đã khôi phục");setTab(S.tab);renderHead();
     }catch(e){busy(false,"");toast(e.message==="pw"?"Sai mật khẩu hoặc mã bị hỏng":"Mã không hợp lệ")}
   };
