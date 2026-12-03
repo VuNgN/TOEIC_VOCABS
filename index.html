@@ -640,7 +640,7 @@ function drawFlash(){
   $("#main").innerHTML=`<div class="fc-wrap">
     <div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>${srs?"Đã ôn":"Đã nhớ"} ${f.done}/${f.total}${isNew?` · <b style="color:var(--acc)">từ mới</b>`:""}</span><span>Còn ${f.deck.length-f.i} thẻ</span></div>
     <div class="progress"><div style="width:${f.done/f.total*100}%"></div></div>
-    <div class="flash"><div class="card face" id="face" role="button" tabindex="0" aria-label="Lật thẻ">${f.flip?faceBack:faceFront}${f.flip?"":`<div class="hint">Nhấn Space hoặc bấm để lật</div>`}</div></div>
+    <div class="flash"><div class="card face" id="face" role="button" tabindex="0" aria-label="Lật thẻ">${f.flip?faceBack:faceFront}<div class="hint">${f.flip?"Space để lật lại mặt trước":"Nhấn Space hoặc bấm để lật"}</div></div></div>
     <div class="fcbtns">${btns}</div>
     <p class="hint" style="text-align:center"><button class="btn sm ghost" id="fquit">Dừng và chọn bộ khác</button></p></div>`;
   $("#face").onclick=flipFc;$("#fquit").onclick=()=>{S.fc=null;renderFlash()};
@@ -917,10 +917,11 @@ document.addEventListener("keydown",e=>{
   }else if(S.tab==="flash"&&S.fc&&S.fc.deck&&S.fc.i<S.fc.deck.length){
     if(S.fc.mode==="srs"){
       if(k==="p")say(V[S.fc.deck[S.fc.i]].w);
-      else if(!S.fc.flip){if(k===" "||k==="Enter"||k==="ArrowUp"||k==="ArrowDown"){e.preventDefault();flipFc()}}
+      else if(k===" "||k==="ArrowUp"||k==="ArrowDown"){e.preventDefault();flipFc()}
+      else if(!S.fc.flip){if(k==="Enter"){e.preventDefault();flipFc()}}
       else if(/^[1-4]$/.test(k))fcAnswer(+k-1);
       else if(k==="ArrowLeft"||k==="h")fcAnswer(0);
-      else if(k==="ArrowRight"||k==="l"||k===" "||k==="Enter"){e.preventDefault();fcAnswer(2)}
+      else if(k==="ArrowRight"||k==="l"||k==="Enter"){e.preventDefault();fcAnswer(2)}
     }
     else if(k===" "||k==="Enter"){e.preventDefault();flipFc()}else if(k==="ArrowRight"||k==="l")fcAnswer(true);else if(k==="ArrowLeft"||k==="h")fcAnswer(false);else if(k==="p")say(V[S.fc.deck[S.fc.i]].w)
   }else if(S.tab==="exam"&&S.exq){
