@@ -118,6 +118,13 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .face .ex{width:100%;text-align:left;margin-top:10px}
 .fcbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .fcbtns .btn{min-width:130px;padding:10px 16px}
+.srsbox{display:flex;gap:10px;flex-wrap:wrap}
+.srsbox>div{flex:1;min-width:110px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:13px;color:var(--mute)}
+.srsbox b{display:block;font-size:24px;color:var(--ink,inherit);font-family:Fraunces,Georgia,serif}
+.srsbox small{display:block;font-size:11px;margin-top:2px}
+.fcbtns .grade{min-width:92px;display:flex;flex-direction:column;gap:2px;align-items:center;padding:9px 12px}
+.fcbtns .grade small{font-size:11px;opacity:.75}
+.grade.again{border-color:#d96b5f;color:#b3402f}.grade.hard{border-color:#d9a24a;color:#8a5d10}.grade.good{border-color:#5b9a6b;color:#2f6b3e}.grade.easy{border-color:#5a86c9;color:#2d5596}
 /* quiz */
 .q{padding:22px}
 .q .qtype{color:var(--mute);font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600}
@@ -220,13 +227,13 @@ const byWord=new Map(V.map(v=>[v.w.toLowerCase(),v]));
 
 /* ---------- state ---------- */
 const BANK=window.BANK||[];
-const S={ex:{stats:{},seen:{}},excfg:{part:5,mode:"rand",test:"",all:false},exq:null,exsess:{c:0,x:0},sel:new Set(),known:new Set(),star:new Set(),stats:{},tab:"list",
+const S={ex:{stats:{},seen:{}},excfg:{part:5,mode:"rand",test:"",all:false},exq:null,exsess:{c:0,x:0},sel:new Set(),known:new Set(),star:new Set(),stats:{},srs:{},srsDay:{d:0,n:0},tab:"list",
   f:{q:"",cat:"",tier:"",status:"",sort:"freq"},cur:0,open:null,
-  fc:null,qz:null,qcfg:{src:"sel",modes:["en2vi","vi2en","cloze","syn","type"],n:10},fcfg:{src:"sel",dir:"en2vi",shuffle:true}};
+  fc:null,qz:null,qcfg:{src:"sel",modes:["en2vi","vi2en","cloze","syn","type"],n:10},fcfg:{src:"all",dir:"en2vi",shuffle:false,mode:"srs",newPerDay:10}};
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(!j)return;
-  S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};
+  S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};S.srs=j.srs||{};if(j.srsDay)S.srsDay=j.srsDay;
   if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);if(j.excfg)Object.assign(S.excfg,j.excfg);if(j.qcfg)Object.assign(S.qcfg,j.qcfg);if(j.fcfg)Object.assign(S.fcfg,j.fcfg);}catch(e){}}
-let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,ex:S.ex,excfg:S.excfg,qcfg:S.qcfg,fcfg:S.fcfg}))}catch(e){}},200)}
+let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex,excfg:S.excfg,qcfg:S.qcfg,fcfg:S.fcfg}))}catch(e){}},200)}
 load();
 
 /* ---------- helpers ---------- */
@@ -267,7 +274,7 @@ let view=[];
 /* ---------- header ---------- */
 function renderHead(){
   $("#sub").textContent=`${V.length} từ chọn lọc từ tài liệu ETS TOEIC Reading (301 trang, ~71.500 từ)`;
-  $("#stats").innerHTML=[["Tổng số từ",V.length],["Đã thuộc",S.known.size],["Đang chọn",S.sel.size],["Đánh dấu ★",S.star.size]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
+  $("#stats").innerHTML=[["Tổng số từ",V.length],["Đến hạn ôn",srsCounts().due],["Đã thuộc",S.known.size],["Đang chọn",S.sel.size],["Đánh dấu ★",S.star.size]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
 }
 
 /* ---------- LIST ---------- */
@@ -402,48 +409,118 @@ function srcWords(k){
 }
 function srcSelect(cur,id){return `<select id="${id}" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)">${Object.entries(SRC).map(([k,l])=>`<option value="${k}"${cur===k?" selected":""}>${esc(l)} (${srcWords(k).length})</option>`).join("")}</select>`}
 
+/* ---------- SRS (SM-2 biến thể) ---------- */
+const DAY=864e5;
+const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/DAY)};
+const newToday=()=>S.srsDay.d===today()?S.srsDay.n:0;
+function srsNext(v,g){
+  const s=S.srs[v.w]||{ef:2.5,int:0,reps:0};
+  let ef=s.ef,iv,reps=s.reps;
+  if(g===0){ef=Math.max(1.3,ef-.2);iv=0;reps=0}
+  else if(g===1){ef=Math.max(1.3,ef-.15);iv=reps===0?1:Math.max(s.int+1,Math.round(s.int*1.2));reps++}
+  else if(g===2){iv=reps===0?1:reps===1?3:Math.max(s.int+1,Math.round(s.int*ef));reps++}
+  else{ef+=.15;iv=reps===0?4:Math.max(s.int+2,Math.round(Math.max(s.int,1)*ef*1.3));reps++}
+  return{ef,int:iv,reps}
+}
+const fmtIv=d=>d<=0?"vài phút":d===1?"1 ngày":d<30?d+" ngày":d<365?Math.round(d/30)+" tháng":(Math.round(d/36.5)/10)+" năm";
+function srsGrade(v,g,repeat){
+  const prev=S.srs[v.w],n=srsNext(v,g),s=prev||{ef:2.5,int:0,reps:0,lapses:0};
+  if(!prev){if(S.srsDay.d!==today())S.srsDay={d:today(),n:0};S.srsDay.n++}
+  if(g===0&&!repeat)s.lapses=(s.lapses||0)+1;
+  s.ef=n.ef;s.int=n.int;s.reps=n.reps;s.due=today()+n.int;S.srs[v.w]=s;save();
+}
+function srsPool(words){
+  const t=today();
+  return{due:words.filter(v=>S.srs[v.w]&&S.srs[v.w].due<=t).sort((a,b)=>S.srs[a.w].due-S.srs[b.w].due),
+         fresh:words.filter(v=>!S.srs[v.w])}
+}
+function srsCounts(){const t=today();let due=0,mature=0,n=0;for(const k in S.srs){const x=S.srs[k];n++;if(x.due<=t)due++;if(x.int>=21)mature++}return{due,mature,n}}
+const GRADES=[["Quên","again"],["Khó","hard"],["Tốt","good"],["Dễ","easy"]];
+
 /* ---------- FLASHCARD ---------- */
 function renderFlash(){
   if(S.fc&&S.fc.deck){return drawFlash()}
-  const c=S.fcfg;
+  const c=S.fcfg,cnt=srsCounts();
   $("#main").innerHTML=`<div class="fc-wrap"><section class="card setup">
+    <div><label class="k">Chế độ học</label><div class="opts">
+      <label class="opt"><input type="radio" name="fmode" value="srs" ${c.mode==="srs"?"checked":""}> Ôn tập thông minh (lặp lại ngắt quãng)</label>
+      <label class="opt"><input type="radio" name="fmode" value="free" ${c.mode==="free"?"checked":""}> Học tự do (duyệt cả bộ)</label></div></div>
     <div><label class="k">Học những từ nào?</label>${srcSelect(c.src,"fsrc")}</div>
+    <div id="srsinfo"></div>
+    <div id="newrow"><label class="k">Số từ mới mỗi ngày</label><div class="opts">${[5,10,20,30].map(n=>`<label class="opt"><input type="radio" name="npd" value="${n}" ${c.newPerDay===n?"checked":""}> ${n}</label>`).join("")}</div></div>
     <div><label class="k">Mặt trước thẻ</label><div class="opts">
       <label class="opt"><input type="radio" name="dir" value="en2vi" ${c.dir==="en2vi"?"checked":""}> Tiếng Anh → nhớ nghĩa</label>
       <label class="opt"><input type="radio" name="dir" value="vi2en" ${c.dir==="vi2en"?"checked":""}> Nghĩa tiếng Việt → nhớ từ</label></div></div>
-    <label class="opt" style="width:max-content"><input type="checkbox" id="fshuf" ${c.shuffle?"checked":""}> Xáo trộn thứ tự</label>
+    <label class="opt" style="width:max-content"><input type="checkbox" id="fshuf" ${c.shuffle?"checked":""}> Xáo trộn thứ tự (từ mới / chế độ tự do)</label>
     <div><button class="btn pri" id="fstart">Bắt đầu</button></div></section>
-    <p class="hint">Phím tắt: <kbd>Space</kbd> lật thẻ · <kbd>→</kbd> nhớ rồi · <kbd>←</kbd> chưa nhớ (thẻ quay lại cuối bộ) · <kbd>p</kbd> phát âm.</p></div>`;
+    <p class="hint"><b>Cách hoạt động:</b> sau khi lật thẻ, tự chấm mức nhớ. <b>Quên</b>: thẻ quay lại trong buổi học và ngày mai ôn lại · <b>Khó</b>: lặp sớm · <b>Tốt</b>: khoảng cách tăng dần (1 → 3 ngày → ×hệ số) · <b>Dễ</b>: nhảy xa hơn. Thẻ “đến hạn” luôn được ưu tiên trước từ mới. Đã nhớ vững: ${cnt.mature}/${cnt.n} từ đã học.</p>
+    <p class="hint">Phím tắt: <kbd>Space</kbd> lật thẻ · <kbd>1</kbd> Quên · <kbd>2</kbd> Khó · <kbd>3</kbd> Tốt · <kbd>4</kbd> Dễ (hoặc <kbd>←</kbd> quên, <kbd>→</kbd> tốt) · <kbd>p</kbd> phát âm. Chế độ tự do: <kbd>→</kbd> nhớ rồi · <kbd>←</kbd> chưa nhớ.</p></div>`;
+  const upd=()=>{
+    const mode=document.querySelector("input[name=fmode]:checked").value;
+    const w=srcWords($("#fsrc").value),p=srsPool(w),npd=+document.querySelector("input[name=npd]:checked").value;
+    const quota=Math.max(0,npd-newToday());
+    $("#newrow").style.display=$("#srsinfo").style.display=mode==="srs"?"":"none";
+    $("#srsinfo").innerHTML=`<div class="srsbox"><div><b>${p.due.length}</b>đến hạn ôn</div><div><b>${Math.min(quota,p.fresh.length)}</b>từ mới hôm nay<small>${p.fresh.length} chưa học · còn ${quota}/${npd} suất</small></div><div><b>${w.length-p.fresh.length}</b>đã học</div></div>`;
+  };
+  document.querySelectorAll("input[name=fmode],input[name=npd]").forEach(x=>x.onchange=upd);$("#fsrc").onchange=upd;upd();
   $("#fstart").onclick=()=>{
-    c.src=$("#fsrc").value;c.dir=document.querySelector("input[name=dir]:checked").value;c.shuffle=$("#fshuf").checked;save();
+    c.src=$("#fsrc").value;c.dir=document.querySelector("input[name=dir]:checked").value;c.shuffle=$("#fshuf").checked;
+    c.mode=document.querySelector("input[name=fmode]:checked").value;c.newPerDay=+document.querySelector("input[name=npd]:checked").value;save();
     const w=srcWords(c.src);if(!w.length){toast("Chưa có từ nào trong nhóm này");return}
-    S.fc={deck:(c.shuffle?shuffle(w):w).map(v=>v.id),i:0,flip:false,total:w.length,done:0,again:0};drawFlash();
+    if(c.mode==="free"){S.fc={mode:"free",deck:(c.shuffle?shuffle(w):w).map(v=>v.id),i:0,flip:false,total:w.length,done:0,again:0};drawFlash();return}
+    const p=srsPool(w),quota=Math.max(0,c.newPerDay-newToday());
+    let fresh=c.shuffle?shuffle(p.fresh):p.fresh;fresh=fresh.slice(0,quota);
+    const deck=p.due.concat(fresh).map(v=>v.id);
+    if(!deck.length){toast(quota?"Hôm nay không còn thẻ nào cần ôn 🎉":"Đã hết suất từ mới hôm nay và không có thẻ đến hạn 🎉");return}
+    S.fc={mode:"srs",deck,i:0,flip:false,total:deck.length,done:0,again:0,failed:new Set(),pool:w.map(v=>v.id)};drawFlash();
   };
 }
 function drawFlash(){
-  const f=S.fc,c=S.fcfg;
+  const f=S.fc,c=S.fcfg,srs=f.mode==="srs";
   if(f.i>=f.deck.length){
-    $("#main").innerHTML=`<div class="fc-wrap"><section class="card score"><div class="num">${f.total}/${f.total}</div><p>Bạn đã đi hết bộ thẻ. Số lần bấm “chưa nhớ”: <b>${f.again}</b>.</p>
-      <div class="opts" style="justify-content:center"><button class="btn pri" id="fagain">Học lại bộ này</button><button class="btn" id="fback">Chọn bộ khác</button></div></section></div>`;
-    $("#fagain").onclick=()=>{f.deck=shuffle(srcWords(c.src).map(v=>v.id));f.i=0;f.flip=false;f.total=f.deck.length;f.done=0;f.again=0;drawFlash()};
+    const t=today();let tom=0;for(const k in S.srs)if(S.srs[k].due<=t+1)tom++;
+    const p=srs?srsPool((f.pool||[]).map(id=>V[id])):null;
+    const more=srs&&p.fresh.length;
+    $("#main").innerHTML=`<div class="fc-wrap"><section class="card score"><div class="num">${f.total}/${f.total}</div><p>${srs?"Xong buổi ôn hôm nay! ":"Bạn đã đi hết bộ thẻ. "}Số lần bấm “${srs?"Quên":"chưa nhớ"}”: <b>${f.again}</b>.</p>
+      ${srs?`<p class="hint">Dự kiến cần ôn tới ngày mai: <b>${tom}</b> thẻ.</p>`:""}
+      <div class="opts" style="justify-content:center">${more?`<button class="btn pri" id="fmore">Học thêm 10 từ mới</button>`:""}${srs?"":`<button class="btn pri" id="fagain">Học lại bộ này</button>`}<button class="btn" id="fback">Chọn bộ khác</button></div></section></div>`;
+    const ag=$("#fagain");if(ag)ag.onclick=()=>{f.deck=shuffle(srcWords(c.src).map(v=>v.id));f.i=0;f.flip=false;f.total=f.deck.length;f.done=0;f.again=0;drawFlash()};
+    const mo=$("#fmore");if(mo)mo.onclick=()=>{const add=p.fresh.slice(0,10).map(v=>v.id);S.fc={mode:"srs",deck:add,i:0,flip:false,total:add.length,done:0,again:0,failed:new Set(),pool:f.pool};drawFlash()};
     $("#fback").onclick=()=>{S.fc=null;renderFlash()};return;
   }
   const v=V[f.deck[f.i]];const front=c.dir==="en2vi";
   const faceFront=front?`<div class="lbl">Từ vựng</div><div class="big">${esc(v.w)}</div><div class="chip pos">${esc(v.pos)}</div>`:`<div class="lbl">Nghĩa</div><div class="big vi">${esc(v.vi)}</div><div class="chip pos">${esc(v.pos)}</div>`;
   const faceBack=`<div class="big${front?" vi":""}" style="${front?"":"font-size:40px"}">${esc(front?v.vi:v.w)}</div><div>${esc(v.df)}</div><div class="tags" style="justify-content:center">${v.syn.map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div><div class="ex"><div class="en">${hl(v,v.ex)}</div><div class="vn">${esc(v.exvi)}</div></div>`;
+  const isNew=srs&&!S.srs[v.w];
+  let btns;
+  if(!srs)btns=`<button class="btn" id="fno">← Chưa nhớ</button>${canSpeak?`<button class="btn" id="fsay">🔊 Phát âm</button>`:""}<button class="btn pri" id="fyes">Nhớ rồi →</button>`;
+  else if(!f.flip)btns=`<button class="btn pri" id="fflip">Lật thẻ (Space)</button>${canSpeak?`<button class="btn" id="fsay">🔊 Phát âm</button>`:""}`;
+  else btns=GRADES.map(([l,k],g)=>{const prevd=f.failed.has(v.id)&&g>0?srsNext(v,Math.min(g,2)).int:srsNext(v,g).int;return `<button class="btn grade ${k}" data-g="${g}"><b>${l}</b><small>${g===0?"lặp lại ngay":fmtIv(prevd)}</small></button>`}).join("");
   $("#main").innerHTML=`<div class="fc-wrap">
-    <div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>Đã nhớ ${f.done}/${f.total}</span><span>Còn ${f.deck.length-f.i} thẻ</span></div>
+    <div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>${srs?"Đã ôn":"Đã nhớ"} ${f.done}/${f.total}${isNew?` · <b style="color:var(--acc)">từ mới</b>`:""}</span><span>Còn ${f.deck.length-f.i} thẻ</span></div>
     <div class="progress"><div style="width:${f.done/f.total*100}%"></div></div>
     <div class="flash"><div class="card face" id="face" role="button" tabindex="0" aria-label="Lật thẻ">${f.flip?faceBack:faceFront}${f.flip?"":`<div class="hint">Nhấn Space hoặc bấm để lật</div>`}</div></div>
-    <div class="fcbtns"><button class="btn" id="fno">← Chưa nhớ</button>${canSpeak?`<button class="btn" id="fsay">🔊 Phát âm</button>`:""}<button class="btn pri" id="fyes">Nhớ rồi →</button></div>
+    <div class="fcbtns">${btns}</div>
     <p class="hint" style="text-align:center"><button class="btn sm ghost" id="fquit">Dừng và chọn bộ khác</button></p></div>`;
-  $("#face").onclick=flipFc;$("#fyes").onclick=()=>fcAnswer(true);$("#fno").onclick=()=>fcAnswer(false);$("#fquit").onclick=()=>{S.fc=null;renderFlash()};
+  $("#face").onclick=flipFc;$("#fquit").onclick=()=>{S.fc=null;renderFlash()};
   const sb=$("#fsay");if(sb)sb.onclick=()=>say(v.w);
+  if(!srs){$("#fyes").onclick=()=>fcAnswer(true);$("#fno").onclick=()=>fcAnswer(false)}
+  else{const fl=$("#fflip");if(fl)fl.onclick=flipFc;document.querySelectorAll(".grade").forEach(b=>b.onclick=()=>fcAnswer(+b.dataset.g))}
 }
 function flipFc(){if(!S.fc)return;S.fc.flip=!S.fc.flip;drawFlash()}
-function fcAnswer(ok){
-  const f=S.fc,v=V[f.deck[f.i]];record(v,ok);
-  if(ok){f.done++;f.i++}else{f.again++;const id=f.deck.splice(f.i,1)[0];f.deck.push(id)}
+function fcAnswer(x){
+  const f=S.fc,v=V[f.deck[f.i]];
+  if(f.mode!=="srs"){
+    record(v,x);
+    if(x){f.done++;f.i++}else{f.again++;const id=f.deck.splice(f.i,1)[0];f.deck.push(id)}
+    f.flip=false;drawFlash();renderHead();return;
+  }
+  if(!f.flip)return;
+  let g=x;const had=f.failed.has(v.id);
+  if(had&&g>0)g=Math.min(g,2);
+  srsGrade(v,g,had);record(v,g>0);
+  if(g===0){f.again++;f.failed.add(v.id);const id=f.deck.splice(f.i,1)[0];f.deck.splice(Math.min(f.i+3,f.deck.length),0,id)}
+  else{f.done++;f.i++}
   f.flip=false;drawFlash();renderHead();
 }
 function record(v,ok){
@@ -697,7 +774,14 @@ document.addEventListener("keydown",e=>{
     else if(k==="s"){toggle(S.star,view[S.cur].id);const r=document.querySelector(".row.cur .star");if(r)r.classList.toggle("on",S.star.has(view[S.cur].id));renderHead()}
     else if(k==="m"){toggle(S.known,view[S.cur].id);document.querySelector(".row.cur").classList.toggle("known",S.known.has(view[S.cur].id));renderHead()}
   }else if(S.tab==="flash"&&S.fc&&S.fc.deck&&S.fc.i<S.fc.deck.length){
-    if(k===" "||k==="Enter"){e.preventDefault();flipFc()}else if(k==="ArrowRight"||k==="l")fcAnswer(true);else if(k==="ArrowLeft"||k==="h")fcAnswer(false);else if(k==="p")say(V[S.fc.deck[S.fc.i]].w)
+    if(S.fc.mode==="srs"){
+      if(k==="p")say(V[S.fc.deck[S.fc.i]].w);
+      else if(!S.fc.flip){if(k===" "||k==="Enter"||k==="ArrowUp"||k==="ArrowDown"){e.preventDefault();flipFc()}}
+      else if(/^[1-4]$/.test(k))fcAnswer(+k-1);
+      else if(k==="ArrowLeft"||k==="h")fcAnswer(0);
+      else if(k==="ArrowRight"||k==="l"||k===" "||k==="Enter"){e.preventDefault();fcAnswer(2)}
+    }
+    else if(k===" "||k==="Enter"){e.preventDefault();flipFc()}else if(k==="ArrowRight"||k==="l")fcAnswer(true);else if(k==="ArrowLeft"||k==="h")fcAnswer(false);else if(k==="p")say(V[S.fc.deck[S.fc.i]].w)
   }else if(S.tab==="exam"&&S.exq){
     const q=S.exq;
     if(k==="Enter"||k===" "){e.preventDefault();q.done?nextExam():submitExam()}
