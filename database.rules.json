@@ -1,0 +1,35 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "leaderboard": {
+      ".read": "auth != null",
+      ".indexOn": ["xp", "st"],
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['n','xp','lv','st','bs','t'])",
+        "n":  { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20" },
+        "xp": { ".validate": "newData.isNumber() && newData.val() >= 0 && (data.exists() ? (newData.val() >= data.val() && newData.val() <= data.val() + 20000) : newData.val() <= 100000)" },
+        "lv": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200" },
+        "st": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
+        "bs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
+        "t":  { ".validate": "newData.val() == now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "weekly": {
+      "$wid": {
+        ".read": "auth != null",
+        ".indexOn": ["xp"],
+        ".validate": "$wid.matches(/^[0-9]{1,5}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['n','xp'])",
+          "n":  { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20" },
+          "xp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

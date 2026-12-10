@@ -99,6 +99,23 @@ nav.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-
 @keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
 @keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.plant .sway,.plant .spk{animation:none}}
+.statwrap{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.statwrap .stats{justify-content:flex-end}
+#gstats .stat{background:var(--acc-soft);border-color:transparent}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.scard{padding:14px 16px}.scard h3{margin:0 0 10px;font-size:15px}
+.big3{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}.big3 div{font-size:12.5px;color:var(--mute)}.big3 b{display:block;font-size:24px;color:var(--ink);line-height:1.15}
+.hm{width:100%;max-width:330px;height:auto}.hm text{fill:var(--mute);font-size:9px}
+.hm .l0{fill:var(--soft)}.hm .l1{fill:color-mix(in srgb,var(--acc) 30%,var(--soft))}.hm .l2{fill:color-mix(in srgb,var(--acc) 62%,var(--soft))}.hm .l3{fill:var(--acc)}.hm .tdy{stroke:var(--ink);stroke-width:1.2}
+.bars{width:100%;height:auto}.bars rect{fill:color-mix(in srgb,var(--acc) 55%,var(--soft))}.bars rect.tdy{fill:var(--acc)}.bars text{fill:var(--mute);font-size:9px}
+.road{list-style:none;margin:0;padding:0}.road li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}.road li:last-child{border:0}.road .xpn{margin-left:auto;color:var(--mute);font-size:12.5px}.road li.cur{font-weight:600}.road li.todo{color:var(--mute)}
+.src{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:6px 0 8px}.src i{display:block}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mute)}.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c)}
+.lb{list-style:none;margin:0;padding:0}.lb li{display:grid;grid-template-columns:38px 1fr auto;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line)}.lb li:last-child{border:0}.lb li.me{background:var(--acc-soft)}
+.lb .rk{font-weight:700;text-align:center;color:var(--mute)}.lb .nm small{display:block;color:var(--mute);font-size:12px}.lb .val{font-weight:700}
+.authcard{max-width:420px;margin:0 auto;padding:18px}.authcard input{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);width:100%;margin-bottom:8px}
+.authcard .err{color:var(--warn);font-size:13px;min-height:18px;margin:2px 0 6px}
+.guide{padding:16px 18px;line-height:1.6}.guide code,.guide pre{background:var(--soft);border-radius:6px;font-size:12.5px}.guide code{padding:1px 5px}.guide pre{padding:10px 12px;overflow:auto}
 .pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:10px 12px;border-top:1px solid var(--line);font-size:13px}
 .pager .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .pager .gap{color:var(--mute);padding:0 2px}
@@ -223,7 +240,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
       <h1>TOEIC Reading · Sổ tay từ vựng</h1>
       <div class="sub" id="sub"></div>
     </div>
-    <div class="stats" id="stats"></div>
+    <div class="statwrap"><div class="stats" id="stats"></div><div class="stats" id="gstats"></div></div>
   </header>
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="list" aria-selected="true">Danh sách từ</button>
@@ -240,6 +257,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 
 <script src="vocab.js"></script>
 <script src="bank.js" onerror="void 0"></script>
+<script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
 "use strict";
@@ -299,7 +317,8 @@ let view=[];
 /* ---------- header ---------- */
 function renderHead(){
   $("#sub").textContent=`${V.length} từ chọn lọc từ tài liệu ETS TOEIC Reading (301 trang, ~71.500 từ)`;
-  $("#stats").innerHTML=[["Tổng số từ",V.length],["Đến hạn ôn",srsCounts().due],["🔥 Streak",streakNow()],["🌱 Cấp cây",lvOf(S.game.xp)],["Đã thuộc",S.known.size],["Đang chọn",S.sel.size],["Đánh dấu ★",S.star.size]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
+  $("#stats").innerHTML=[["Tổng số từ",V.length],["Đến hạn ôn",srsCounts().due],["Đã thuộc",S.known.size],["Đang chọn",S.sel.size],["Đánh dấu ★",S.star.size]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
+  const g=gday();$("#gstats").innerHTML=[["🔥 Streak (ngày)",streakNow()],["🌱 Cấp cây",lvOf(g.xp)],["⭐ Tổng XP",g.xp],["🎯 Hôm nay",`${Math.min(g.dayN,GOAL)}/${GOAL}`]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
 }
 
 /* ---------- LIST ---------- */
@@ -476,6 +495,8 @@ function packSnap(){
   vi(es.length);prev=0;for(const[i,st]of es){vi(i-prev);prev=i;vi(st.c);vi(st.x)}
   for(const part of[5,6,7]){const sn=[...new Set((S.ex.seen[part]||[]).filter(k=>ix.has(k)).map(k=>ix.get(k)))].sort((a,b)=>a-b);vi(sn.length);prev=0;for(const i of sn){vi(i-prev);prev=i}}
   const g=S.game;vi(g.xp);vi(g.streak);vi(g.best);vi(g.last?g.last-BASE+1:0);vi(g.freeze);vi(g.dayD?g.dayD-BASE+1:0);vi(g.dayN);
+  G();const T=g.tot;vi(T.q);vi(T.ok);vi(T.xpE);vi(T.xpV);vi(T.xpB);vi(g.wk.id);vi(g.wk.xp);
+  const ld=Object.keys(g.log).map(Number).sort((a,b)=>a-b);vi(ld.length);prev=0;for(const d of ld){const e=g.log[d];vi(d-prev);prev=d;vi(e[0]);vi(e[1]);vi(e[2]);vi(e[3])}
   return new Uint8Array(w);
 }
 function unpackSnap(u){
@@ -490,7 +511,8 @@ function unpackSnap(u){
   const EK=examKeys(),en=vi();prev=0;
   for(let r=0;r<en;r++){prev+=vi();const c=vi(),x=vi();if(EK[prev])j.ex.stats[EK[prev]]={c,x}}
   for(const part of[5,6,7]){const k=vi();prev=0;const a=[];for(let r=0;r<k;r++){prev+=vi();if(EK[prev])a.push(EK[prev])}if(a.length)j.ex.seen[part]=a}
-  if(p<u.length){const xp=vi(),streak=vi(),best=vi(),l=vi(),freeze=vi(),dd=vi(),dayN=vi();j.game={xp,streak,best,last:l?l+BASE-1:0,freeze,dayD:dd?dd+BASE-1:0,dayN}}
+  if(p<u.length){const xp=vi(),streak=vi(),best=vi(),l=vi(),freeze=vi(),dd=vi(),dayN=vi();j.game={xp,streak,best,last:l?l+BASE-1:0,freeze,dayD:dd?dd+BASE-1:0,dayN};
+    if(p<u.length){const g=j.game;g.tot={q:vi(),ok:vi(),xpE:vi(),xpV:vi(),xpB:vi()};g.wk={id:vi(),xp:vi()};g.log={};const k=vi();let pd=0;for(let r=0;r<k;r++){pd+=vi();g.log[pd]=[vi(),vi(),vi(),vi()]}}}
   return j;
 }
 async function kdf(pw,salt){
@@ -577,17 +599,22 @@ const GOAL=10,STAGES=[[1,"Hạt giống"],[2,"Mầm non"],[4,"Cây con"],[7,"Câ
 const lvT=L=>30*(L-1)*L;                       /* XP tích luỹ cần để đạt cấp L */
 const lvOf=xp=>{let L=1;while(xp>=lvT(L+1))L++;return L};
 const stageOf=L=>{let k=0;STAGES.forEach(([m],i)=>{if(L>=m)k=i});return k};
-function gday(){const g=S.game,d=today();if(g.dayD!==d){g.dayD=d;g.dayN=0}return g}
+const WK=d=>Math.floor((d+3)/7);               /* tuần bắt đầu từ thứ Hai */
+function G(){const g=S.game;if(!g.log)g.log={};if(!g.tot)g.tot={q:0,ok:0,xpE:0,xpV:0,xpB:0};if(!g.wk)g.wk={id:0,xp:0};return g}
+function gday(){const g=G(),d=today();if(g.dayD!==d){g.dayD=d;g.dayN=0}return g}
+const weekXp=()=>{const g=G();return g.wk.id===WK(today())?g.wk.xp:0};
+function logDay(g,i,n){const d=today(),e=g.log[d]||(g.log[d]=[0,0,0,0]);e[i]+=n;for(const k in g.log)if(+k<d-130)delete g.log[k]}   /* [câu đề, đúng, XP, từ vựng đúng] */
+function addXp(n,src){const g=gday(),w=WK(today());g.xp+=n;if(g.wk.id!==w)g.wk={id:w,xp:0};g.wk.xp+=n;logDay(g,2,n);g.tot[src]=(g.tot[src]||0)+n;fbSync()}
 function streakNow(){const g=gday(),d=today();return g.last>=d-1||(g.last===d-2&&g.freeze>0)?g.streak:0}
 const gmult=()=>1+Math.min(streakNow(),10)*0.1;
-function gameXp(n){const g=gday(),L0=lvOf(g.xp);g.xp+=n;const L1=lvOf(g.xp);if(L1>L0)toast(`🎉 Cây lên cấp ${L1}!`)}
-function gameExam(base){
-  const g=gday(),d=today(),xp=Math.round(base*gmult());g.dayN++;let bonus=0;
+function gameXp(n){const g=gday(),L0=lvOf(g.xp);addXp(n,"xpV");logDay(g,3,1);const L1=lvOf(g.xp);if(L1>L0)toast(`🎉 Cây lên cấp ${L1}!`)}
+function gameExam(base,ok){
+  const g=gday(),d=today(),xp=Math.round(base*gmult());g.dayN++;g.tot.q++;logDay(g,0,1);if(ok){g.tot.ok++;logDay(g,1,1)}let bonus=0;
   if(g.dayN===GOAL&&g.last!==d){const gap=d-g.last;
     if(gap===1)g.streak++;else if(gap===2&&g.freeze>0){g.freeze--;g.streak++;S.gain.frz=true}else g.streak=1;
     g.last=d;g.best=Math.max(g.best,g.streak);if(g.streak%7===0)g.freeze=Math.min(2,g.freeze+1);
     bonus=30+Math.min(g.streak,10)*5;S.gain.goal=true}
-  g.xp+=xp+bonus;S.gain.xp+=xp;S.gain.bonus+=bonus;
+  addXp(xp,"xpE");if(bonus)addXp(bonus,"xpB");S.gain.xp+=xp;S.gain.bonus+=bonus;
 }
 function plantSvg(L,wilt){
   const k=stageOf(L),lo=STAGES[k][0],hi=k<STAGES.length-1?STAGES[k+1][0]:lo+6,fr=Math.min(1,(L-lo)/(hi-lo)),sc=(.86+.14*fr).toFixed(3);
@@ -636,6 +663,140 @@ function gameCard(){
       <li>Cây không bao giờ mất XP; nếu bỏ ≥3 ngày nó chỉ héo đi cho tới khi bạn luyện lại.</li></ul></details>
   </div></section>`;
 }
+
+/* ---------- TAB THỐNG KÊ (streak & cây) ---------- */
+const dmy=d=>{const t=new Date(d*DAY);return `${String(t.getUTCDate()).padStart(2,"0")}/${String(t.getUTCMonth()+1).padStart(2,"0")}`};
+const EMO=["🌰","🌱","🌿","🪴","🌸","🍎","🌳"];
+function renderStats(){
+  const g=gday(),d=today(),L=lvOf(g.xp),k=stageOf(L),a=lvT(L),z=lvT(L+1),st=streakNow(),lg=g.log,gl=x=>lg[x]||[0,0,0,0];
+  const keys=Object.keys(lg).map(Number),goalDays=keys.filter(x=>lg[x][0]>=GOAL).length;
+  let last30=0,avg7=0;for(let i=0;i<30;i++){if(gl(d-i)[0]>=GOAL)last30++;if(i<7)avg7+=gl(d-i)[2]}avg7/=7;
+  const need=z-g.xp,eta=avg7>0?Math.ceil(need/avg7):null;
+  /* heatmap 15 tuần, thứ Hai ở trên cùng */
+  const W=15,s0=d-((d+3)%7)-(W-1)*7;let hm="";
+  for(let c=0;c<W;c++)for(let r=0;r<7;r++){const day=s0+c*7+r;if(day>d)continue;const e=gl(day),q=e[0],lv=q>=GOAL?3:q>=5?2:q>=1?1:0;
+    hm+=`<rect class="l${lv}${day===d?" tdy":""}" x="${22+c*18}" y="${r*18+2}" width="14" height="14" rx="3"><title>${dmy(day)}: ${q} câu đề, +${e[2]} XP${q>=GOAL?" ✓ đạt mục tiêu":""}</title></rect>`}
+  hm+=["T2","T4","T6"].map((t,i)=>`<text x="0" y="${i*36+13}">${t}</text>`).join("");
+  /* cột XP 14 ngày */
+  const D=14;let mx=1;for(let i=0;i<D;i++)mx=Math.max(mx,gl(d-i)[2]);let bars="";
+  for(let i=0;i<D;i++){const day=d-(D-1-i),v=gl(day)[2],h=Math.round(v/mx*80);
+    bars+=`<rect class="${day===d?"tdy":""}" x="${8+i*29}" y="${92-h}" width="22" height="${Math.max(h,v?2:0)}" rx="3"><title>${dmy(day)}: +${v} XP</title></rect><text x="${19+i*29}" y="108" text-anchor="middle">${dmy(day).slice(0,2)}</text>`}
+  /* độ chính xác theo Part */
+  const pa={5:[0,0],6:[0,0],7:[0,0]};BANK.forEach(it=>it.qs.forEach(q=>{const e=S.ex.stats[it.id+"#"+q.n];if(e){pa[it.part][0]+=e.c;pa[it.part][1]+=e.c+e.x}}));
+  const T=g.tot,tx=Math.max(1,T.xpE+T.xpV+T.xpB),pc=x=>Math.round(x/tx*100);
+  $("#main").innerHTML=`<div class="sgrid">
+  <section class="card scard"><h3>🔥 Streak</h3>
+    <div class="big3"><div><b>${st}</b>hiện tại (ngày)</div><div><b>${g.best}</b>dài nhất</div><div><b>${goalDays}</b>ngày đạt mục tiêu</div></div>
+    <div class="hint" style="margin:0 0 10px">30 ngày gần đây: <b>${last30}/30</b> ngày đạt ${GOAL} câu · 🧊 lá chắn: <b>${g.freeze}</b> · hôm nay ${Math.min(g.dayN,GOAL)}/${GOAL} câu</div>
+    <svg class="hm" viewBox="0 0 ${22+W*18} 128" role="img" aria-label="Lịch luyện đề 15 tuần gần nhất">${hm}</svg>
+    <div class="legend" style="margin-top:6px"><span style="--c:var(--soft)">0 câu</span><span style="--c:color-mix(in srgb,var(--acc) 30%,var(--soft))">1–4</span><span style="--c:color-mix(in srgb,var(--acc) 62%,var(--soft))">5–9</span><span style="--c:var(--acc)">≥${GOAL} (đạt)</span></div></section>
+  <section class="card scard"><h3>🌱 Cây của bạn</h3>
+    <div class="big3"><div><b>${EMO[k]} Cấp ${L}</b>${STAGES[k][1]}</div><div><b>${g.xp}</b>tổng XP</div><div><b>${weekXp()}</b>XP tuần này</div></div>
+    <div class="progress"><div style="width:${Math.round((g.xp-a)/(z-a)*100)}%"></div></div>
+    <div class="hint" style="margin:0">Còn <b>${need}</b> XP để lên cấp ${L+1}${eta?` · với tốc độ ${Math.round(avg7)} XP/ngày (7 ngày qua) khoảng <b>${eta} ngày</b>`:" · hãy luyện đề để có ước tính"}.</div>
+    <ul class="road" style="margin-top:8px">${STAGES.map(([m,n],i)=>`<li class="${i===k?"cur":L<m?"todo":""}"><span>${EMO[i]}</span><span>${n}</span><span class="xpn">cấp ${m} · ${lvT(m)} XP ${L>=m?(i===k?"← đang ở đây":"✓"):`(thiếu ${lvT(m)-g.xp})`}</span></li>`).join("")}</ul></section>
+  <section class="card scard"><h3>📈 XP 14 ngày qua</h3>
+    <svg class="bars" viewBox="0 0 ${D*29+8} 116" role="img" aria-label="XP mỗi ngày">${bars}</svg>
+    <div class="hint" style="margin:4px 0 0">Cao nhất: ${mx>1||gl(d)[2]?mx:0} XP/ngày · trung bình 7 ngày: ${Math.round(avg7)} XP/ngày.</div></section>
+  <section class="card scard"><h3>🎯 Nguồn XP &amp; độ chính xác</h3>
+    <div class="src"><i style="width:${pc(T.xpE)}%;background:var(--acc)"></i><i style="width:${pc(T.xpV)}%;background:#e0a526"></i><i style="width:${pc(T.xpB)}%;background:#d8433b"></i></div>
+    <div class="legend"><span style="--c:var(--acc)">Luyện đề ${T.xpE}</span><span style="--c:#e0a526">Từ vựng ${T.xpV}</span><span style="--c:#d8433b">Thưởng streak ${T.xpB}</span></div>
+    <div class="big3" style="margin-top:12px"><div><b>${T.q}</b>câu đề đã làm</div><div><b>${T.q?Math.round(T.ok/T.q*100):0}%</b>đúng (từ khi có game)</div></div>
+    <div class="hint" style="margin:0">Độ chính xác từng Part (toàn bộ lịch sử): ${[5,6,7].map(x=>`<b>Part ${x}</b> ${pa[x][1]?Math.round(pa[x][0]/pa[x][1]*100)+"%":"–"} (${pa[x][0]}/${pa[x][1]})`).join(" · ")}</div></section>
+  </div>`;
+}
+
+/* ---------- TAB XẾP HẠNG (Firebase Auth + Realtime Database) ---------- */
+const FB={cfg:window.FIREBASE_CONFIG||null,m:null,db:null,auth:null,user:null,nick:null,authReady:false,loading:false,err:"",syncErr:"",synced:0,mode:"xp",list:[],unsub:null,busy:false,msg:""};
+const FBERR={"auth/invalid-credential":"Email hoặc mật khẩu không đúng.","auth/wrong-password":"Mật khẩu không đúng.","auth/user-not-found":"Không có tài khoản với email này.","auth/email-already-in-use":"Email này đã có tài khoản — hãy đăng nhập.","auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.","auth/invalid-email":"Email không hợp lệ.","auth/missing-password":"Hãy nhập mật khẩu.","auth/popup-closed-by-user":"Bạn đã đóng cửa sổ đăng nhập.","auth/cancelled-popup-request":"Bạn đã đóng cửa sổ đăng nhập.","auth/popup-blocked":"Trình duyệt chặn cửa sổ đăng nhập — hãy cho phép popup hoặc dùng email/mật khẩu.","auth/operation-not-supported-in-this-environment":"Môi trường này không hỗ trợ đăng nhập Google — hãy dùng email/mật khẩu.","auth/operation-not-allowed":"Phương thức đăng nhập này chưa được bật trong Firebase Console.","auth/unauthorized-domain":"Tên miền này chưa nằm trong Authorized domains của Firebase.","auth/network-request-failed":"Lỗi mạng, thử lại sau.","auth/too-many-requests":"Thử quá nhiều lần, hãy đợi một lúc.","PERMISSION_DENIED":"Bị từ chối bởi Rules (điểm cục bộ có thể thấp hơn hoặc tăng quá nhanh so với điểm đã lên bảng)."};
+const fbMsg=e=>{const c=(e&&e.code)||"";return FBERR[c]||FBERR[String(c).toUpperCase()]||((e&&e.message||"").includes("PERMISSION_DENIED")?FBERR.PERMISSION_DENIED:(e&&e.message)||String(e))};
+async function fbInit(){
+  if(FB.m||!FB.cfg||FB.loading)return;FB.loading=true;FB.err="";
+  try{
+    const B="https://www.gstatic.com/firebasejs/10.14.1/";
+    const[a,au,d]=await Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-database.js")]);
+    const app=a.initializeApp(FB.cfg);FB.auth=au.getAuth(app);FB.db=d.getDatabase(app);FB.m={...a,...au,...d};
+    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";fbUnsub();if(u)fbProfile();else if(S.tab==="rank")renderRank()});
+  }catch(e){FB.err="Không tải được Firebase ("+(e.message||e)+"). Kiểm tra kết nối mạng.";FB.m=null}
+  FB.loading=false;
+}
+async function fbProfile(){
+  try{const sn=await FB.m.get(FB.m.ref(FB.db,`leaderboard/${FB.user.uid}/n`));FB.nick=sn.exists()?sn.val():null}catch(e){FB.err=fbMsg(e)}
+  if(S.tab==="rank")renderRank();if(FB.nick)fbSync(true);
+}
+let fbT;function fbSync(now){if(!FB.m||!FB.user||!FB.nick)return;clearTimeout(fbT);fbT=setTimeout(fbPush,now?0:4000)}
+async function fbPush(){
+  if(!FB.m||!FB.user||!FB.nick)return;const{ref,update,serverTimestamp}=FB.m,g=gday(),uid=FB.user.uid,up={};
+  up[`leaderboard/${uid}`]={n:FB.nick,xp:g.xp,lv:lvOf(g.xp),st:streakNow(),bs:g.best,t:serverTimestamp()};
+  up[`weekly/${WK(today())}/${uid}`]={n:FB.nick,xp:weekXp()};
+  try{await update(ref(FB.db),up);FB.synced=Date.now();FB.syncErr=""}catch(e){FB.syncErr=fbMsg(e)}
+  const el=$("#lbsync");if(el)el.textContent=syncText();
+}
+const syncText=()=>FB.syncErr?"⚠ "+FB.syncErr:FB.synced?"Đã đồng bộ điểm lúc "+new Date(FB.synced).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}):"Điểm sẽ tự đồng bộ sau mỗi lần luyện.";
+function fbUnsub(){if(FB.unsub){try{FB.unsub()}catch(e){}FB.unsub=null}}
+function fbListen(){
+  fbUnsub();const m=FB.m,mode=FB.mode;
+  const base=m.ref(FB.db,mode==="wk"?`weekly/${WK(today())}`:"leaderboard");
+  const q=m.query(base,m.orderByChild(mode==="st"?"st":"xp"),m.limitToLast(50));
+  FB.unsub=m.onValue(q,sn=>{const a=[];sn.forEach(c=>{a.push({uid:c.key,...c.val()})});FB.list=a;FB.err="";drawBoard()},e=>{FB.err=fbMsg(e);drawBoard()});
+}
+function boardVal(r){return FB.mode==="st"?((Date.now()-(r.t||0))>2.5*DAY?0:(r.st||0)):(r.xp||0)}
+function drawBoard(){
+  const ul=$("#lbl");if(!ul)return;
+  if(FB.err){ul.innerHTML=`<li style="display:block"><span class="err">${esc(FB.err)}</span></li>`;return}
+  let a=FB.list.slice().sort((x,y)=>boardVal(y)-boardVal(x)||(y.xp||0)-(x.xp||0)).filter(r=>FB.mode!=="st"||boardVal(r)>0);
+  const unit=FB.mode==="st"?"ngày":"XP",medal=["🥇","🥈","🥉"];
+  const mine=a.findIndex(r=>r.uid===FB.user.uid);
+  ul.innerHTML=a.length?a.map((r,i)=>`<li class="${r.uid===FB.user.uid?"me":""}"><span class="rk">${medal[i]||i+1}</span><span class="nm">${esc(r.n||"?")}${r.lv?`<small>${EMO[stageOf(r.lv)]} ${esc(STAGES[stageOf(r.lv)][1])} · cấp ${r.lv}</small>`:""}</span><span class="val">${boardVal(r).toLocaleString("vi-VN")} ${unit}</span></li>`).join(""):`<li style="display:block;color:var(--mute)">Chưa có ai trên bảng này — hãy là người đầu tiên!</li>`;
+  const me=$("#lbme");if(me)me.textContent=mine>=0?`Hạng của bạn: #${mine+1} / ${a.length}`:"Bạn chưa nằm trong top 50 của bảng này.";
+}
+function guideHtml(){return `<section class="card guide"><h3 style="margin-top:0">🏆 Bảng xếp hạng chưa được cấu hình</h3>
+  <p>Bảng xếp hạng dùng <b>Firebase Authentication</b> (đăng nhập) và <b>Realtime Database</b> (lưu điểm). Bạn cần tạo một dự án Firebase miễn phí rồi dán cấu hình vào file <code>firebase-config.js</code>:</p>
+  <ol><li>Vào <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → tạo dự án → thêm <b>Web app</b> (&lt;/&gt;) → sao chép đoạn cấu hình.</li>
+  <li><b>Authentication</b> → Sign-in method → bật <b>Google</b> và <b>Email/Password</b>; mục Settings → Authorized domains: thêm tên miền trang của bạn (vd. <code>vungn.github.io</code>).</li>
+  <li><b>Realtime Database</b> → Create database → tab <b>Rules</b> → dán nội dung file <code>database.rules.json</code> trong repo → Publish.</li>
+  <li>Mở <code>firebase-config.js</code>, bỏ dấu comment và điền <code>window.FIREBASE_CONFIG = {…}</code>; commit &amp; push.</li></ol>
+  <p class="hint" style="margin:0">Chi tiết từng bước: <code>FIREBASE_SETUP.md</code> trong repo. Lưu ý: Rules chỉ cho phép mỗi người ghi điểm của chính mình và chặn điểm giảm hoặc tăng đột biến, nhưng vì điểm tính trên trình duyệt nên không thể chống gian lận tuyệt đối.</p></section>`}
+function renderRank(){
+  const m=$("#main");
+  if(!FB.cfg){m.innerHTML=guideHtml();return}
+  if(!FB.m||!FB.authReady){
+    m.innerHTML=`<div class="card empty">${FB.err?esc(FB.err)+`<div style="margin-top:10px"><button class="btn" id="fbretry">Thử lại</button></div>`:"Đang kết nối Firebase…"}</div>`;
+    const rt=$("#fbretry");if(rt)rt.onclick=()=>{FB.err="";renderRank()};
+    if(!FB.err)fbInit().then(()=>{if(S.tab==="rank")renderRank()});return}
+  if(!FB.user){
+    m.innerHTML=`<section class="card authcard"><h3 style="margin:0 0 4px">🏆 Đăng nhập để vào bảng xếp hạng</h3><p class="hint" style="margin-top:0">Chỉ điểm tổng hợp (XP, cấp, streak) và biệt danh của bạn được đưa lên bảng; từ vựng và bài làm vẫn ở trong trình duyệt.</p>
+      <button class="btn pri" id="gl" style="width:100%;margin-bottom:12px">Đăng nhập với Google</button>
+      <input id="em" type="email" autocomplete="email" placeholder="Email"><input id="pw" type="password" autocomplete="current-password" placeholder="Mật khẩu (≥ 6 ký tự)">
+      <div class="err" id="aerr">${esc(FB.msg)}</div>
+      <div class="row2"><button class="btn pri" id="si">Đăng nhập</button><button class="btn" id="su">Tạo tài khoản</button><button class="btn ghost" id="rs">Quên mật khẩu</button></div></section>`;
+    const run=async f=>{const e=$("#em").value.trim(),w=$("#pw").value;FB.msg="";$("#aerr").textContent="";try{await f(e,w)}catch(x){$("#aerr").textContent=fbMsg(x)}};
+    const{signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail}=FB.m;
+    $("#gl").onclick=()=>run(()=>signInWithPopup(FB.auth,new GoogleAuthProvider()));
+    $("#si").onclick=()=>run((e,w)=>signInWithEmailAndPassword(FB.auth,e,w));
+    $("#su").onclick=()=>run((e,w)=>createUserWithEmailAndPassword(FB.auth,e,w));
+    $("#rs").onclick=()=>run(async e=>{if(!e){$("#aerr").textContent="Nhập email trước.";return}await sendPasswordResetEmail(FB.auth,e);$("#aerr").style.color="var(--acc)";$("#aerr").textContent="Đã gửi email đặt lại mật khẩu."});
+    $("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#si").click()});return}
+  if(!FB.nick||FB.editNick){
+    const def=FB.nick||((FB.user.displayName||"").split(" ").pop()||(FB.user.email||"").split("@")[0]||"").slice(0,20);
+    m.innerHTML=`<section class="card authcard"><h3 style="margin:0 0 4px">Chọn biệt danh hiển thị</h3><p class="hint" style="margin-top:0">Mọi người đăng nhập đều thấy biệt danh này trên bảng xếp hạng (2–20 ký tự). Nên dùng tên không tiết lộ thông tin cá nhân.</p>
+      <input id="nick" maxlength="20" value="${esc(def)}" placeholder="Biệt danh"><div class="err" id="nerr"></div>
+      <div class="row2"><button class="btn pri" id="nsave">Lưu &amp; vào bảng xếp hạng</button>${FB.nick?`<button class="btn ghost" id="ncancel">Huỷ</button>`:`<button class="btn ghost" id="nout">Đăng xuất</button>`}</div></section>`;
+    $("#nsave").onclick=()=>{const v=$("#nick").value.trim();if(v.length<2||v.length>20){$("#nerr").textContent="Biệt danh cần 2–20 ký tự.";return}FB.nick=v;FB.editNick=false;fbSync(true);renderRank()};
+    const c=$("#ncancel");if(c)c.onclick=()=>{FB.editNick=false;renderRank()};const o=$("#nout");if(o)o.onclick=()=>FB.m.signOut(FB.auth);
+    $("#nick").addEventListener("keydown",e=>{if(e.key==="Enter")$("#nsave").click()});return}
+  const modes=[["xp","Tổng XP"],["wk","XP tuần này"],["st","Streak"]];
+  m.innerHTML=`<div class="ex-wrap"><section class="card exbar" style="align-items:center">
+      <div class="seg" role="group" aria-label="Loại bảng">${modes.map(([k,l])=>`<button data-m="${k}" aria-pressed="${FB.mode===k}">${l}</button>`).join("")}</div><span class="grow"></span>
+      <span style="font-size:13px">👤 <b>${esc(FB.nick)}</b> <button class="btn sm ghost" id="nedit">Đổi tên</button> <button class="btn sm ghost" id="lout">Đăng xuất</button></span></section>
+    <section class="card"><div class="selbar"><span id="lbme"></span><span class="grow"></span><button class="btn sm" id="lbnow">Đồng bộ ngay</button></div><ul class="lb" id="lbl"><li style="display:block;color:var(--mute)">Đang tải…</li></ul></section>
+    <p class="hint" id="lbsync">${esc(syncText())}</p>
+    <p class="hint" style="margin-top:0">Bảng “Streak” chỉ tính người đã luyện trong ~2,5 ngày gần đây. Bảng “XP tuần” đặt lại vào thứ Hai.</p></div>`;
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{FB.mode=b.dataset.m;FB.list=[];renderRank()});
+  $("#nedit").onclick=()=>{FB.editNick=true;renderRank()};$("#lout").onclick=()=>FB.m.signOut(FB.auth);$("#lbnow").onclick=()=>{fbSync(true);toast("Đang đồng bộ…")};
+  fbListen();
+}
+if(FB.cfg)fbInit();
 const newToday=()=>S.srsDay.d===today()?S.srsDay.n:0;
 function srsNext(v,g){
   const s=S.srs[v.w]||{ef:2.5,int:0,reps:0};
@@ -958,7 +1119,7 @@ function submitExam(){
   for(const i of q.picks){
     const qq=q.it.qs[i],key=q.it.id+"#"+qq.n,ok=q.sel[qq.n]===qq.a;
     const s=S.ex.stats[key]||(S.ex.stats[key]={c:0,x:0});
-    gameExam(ok?(s.c?4:s.x?8:10):2);
+    gameExam(ok?(s.c?4:s.x?8:10):2,ok);
     if(ok){s.c++;S.exsess.c++}else{s.x++;S.exsess.x++}
     s.last=ok;
   }
@@ -968,12 +1129,13 @@ function nextExam(){S.gain=null;S.exq=null;renderExam();window.scrollTo({top:0})
 
 /* ---------- tabs & keys ---------- */
 function setTab(t){
-  S.tab=t;closeDetail();
+  S.tab=t;closeDetail();if(t!=="rank")fbUnsub();
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
   renderHead();
-  if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else renderQuiz();
+  if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="stats")renderStats();else if(t==="rank")renderRank();else renderQuiz();
 }
 if(BANK.length){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="exam";b.setAttribute("aria-selected","false");b.textContent="Luyện đề";$("#tabs").appendChild(b)}
+for(const[k,l]of[["stats","Thống kê"],["rank","Xếp hạng"]]){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab=k;b.setAttribute("aria-selected","false");b.textContent=l;$("#tabs").appendChild(b)}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
