@@ -82,6 +82,23 @@ nav.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-
   .row .meta{grid-column:4;grid-row:1}
 }
 [hidden]{display:none!important}
+.game{display:flex;gap:16px;align-items:center;padding:14px 16px;margin-bottom:12px;flex-wrap:wrap}
+.game .plant{width:120px;height:130px;flex:none}
+.game .ginfo{flex:1;min-width:240px}
+.game .gtop{display:flex;align-items:baseline;gap:6px;font-size:15px}.game .gtop .xp{margin-left:auto;color:var(--mute);font-size:13px}
+.game .progress{margin:6px 0 4px}
+.game .gsub{font-size:12.5px;color:var(--mute)}
+.game .gday{margin:10px 0 6px;font-size:13.5px}
+.game .dots{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}.game .dots i{width:9px;height:9px;border-radius:50%;background:var(--soft);border:1px solid var(--line)}.game .dots i.on{background:var(--acc);border-color:var(--acc)}
+.game .gain{display:inline-block;background:var(--acc-soft);color:var(--acc);font-weight:600;font-size:13px;padding:3px 10px;border-radius:99px;margin:2px 0 6px}
+.game .gchips{display:flex;flex-wrap:wrap;gap:6px}
+.game .grules{margin-top:8px;font-size:12.5px;color:var(--mute)}.game .grules summary{cursor:pointer}.game .grules ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+.plant .sway{transform-origin:60px 98px;animation:sway 4.5s ease-in-out infinite}
+.plant .wilt{transform-origin:60px 98px;transform:rotate(-7deg)}
+.plant .spk{animation:tw 2.4s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.plant .sway,.plant .spk{animation:none}}
 .pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:10px 12px;border-top:1px solid var(--line);font-size:13px}
 .pager .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .pager .gap{color:var(--mute);padding:0 2px}
@@ -236,12 +253,12 @@ const byWord=new Map(V.map(v=>[v.w.toLowerCase(),v]));
 /* ---------- state ---------- */
 const BANK=window.BANK||[];
 const S={ex:{stats:{},seen:{}},excfg:{part:5,mode:"rand",test:"",all:false},exq:null,exsess:{c:0,x:0},sel:new Set(),known:new Set(),star:new Set(),stats:{},srs:{},srsDay:{d:0,n:0},tab:"list",
-  f:{q:"",cat:"",tier:"",status:"",sort:"freq"},cur:0,page:0,lcfg:{size:30},open:null,
+  f:{q:"",cat:"",tier:"",status:"",sort:"freq"},cur:0,page:0,lcfg:{size:30},game:{xp:0,streak:0,best:0,last:0,dayD:0,dayN:0,freeze:0},gain:null,open:null,
   fc:null,qz:null,qcfg:{src:"sel",modes:["en2vi","vi2en","cloze","syn","type"],n:10},fcfg:{src:"all",dir:"en2vi",shuffle:false,mode:"srs",newPerDay:10}};
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(!j)return;
   S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};S.srs=j.srs||{};if(j.srsDay)S.srsDay=j.srsDay;
-  if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);if(j.excfg)Object.assign(S.excfg,j.excfg);if(j.qcfg)Object.assign(S.qcfg,j.qcfg);if(j.fcfg)Object.assign(S.fcfg,j.fcfg);if(j.lcfg)Object.assign(S.lcfg,j.lcfg);}catch(e){}}
-let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex,excfg:S.excfg,qcfg:S.qcfg,fcfg:S.fcfg,lcfg:S.lcfg}))}catch(e){}},200)}
+  if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);if(j.excfg)Object.assign(S.excfg,j.excfg);if(j.qcfg)Object.assign(S.qcfg,j.qcfg);if(j.fcfg)Object.assign(S.fcfg,j.fcfg);if(j.lcfg)Object.assign(S.lcfg,j.lcfg);if(j.game)Object.assign(S.game,j.game);}catch(e){}}
+let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex,excfg:S.excfg,qcfg:S.qcfg,fcfg:S.fcfg,lcfg:S.lcfg,game:S.game}))}catch(e){}},200)}
 load();
 
 /* ---------- helpers ---------- */
@@ -282,7 +299,7 @@ let view=[];
 /* ---------- header ---------- */
 function renderHead(){
   $("#sub").textContent=`${V.length} từ chọn lọc từ tài liệu ETS TOEIC Reading (301 trang, ~71.500 từ)`;
-  $("#stats").innerHTML=[["Tổng số từ",V.length],["Đến hạn ôn",srsCounts().due],["Đã thuộc",S.known.size],["Đang chọn",S.sel.size],["Đánh dấu ★",S.star.size]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
+  $("#stats").innerHTML=[["Tổng số từ",V.length],["Đến hạn ôn",srsCounts().due],["🔥 Streak",streakNow()],["🌱 Cấp cây",lvOf(S.game.xp)],["Đã thuộc",S.known.size],["Đang chọn",S.sel.size],["Đánh dấu ★",S.star.size]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
 }
 
 /* ---------- LIST ---------- */
@@ -458,6 +475,7 @@ function packSnap(){
   const es=Object.keys(S.ex.stats||{}).filter(k=>ix.has(k)).map(k=>[ix.get(k),S.ex.stats[k]]).sort((a,b)=>a[0]-b[0]);
   vi(es.length);prev=0;for(const[i,st]of es){vi(i-prev);prev=i;vi(st.c);vi(st.x)}
   for(const part of[5,6,7]){const sn=[...new Set((S.ex.seen[part]||[]).filter(k=>ix.has(k)).map(k=>ix.get(k)))].sort((a,b)=>a-b);vi(sn.length);prev=0;for(const i of sn){vi(i-prev);prev=i}}
+  const g=S.game;vi(g.xp);vi(g.streak);vi(g.best);vi(g.last?g.last-BASE+1:0);vi(g.freeze);vi(g.dayD?g.dayD-BASE+1:0);vi(g.dayN);
   return new Uint8Array(w);
 }
 function unpackSnap(u){
@@ -472,6 +490,7 @@ function unpackSnap(u){
   const EK=examKeys(),en=vi();prev=0;
   for(let r=0;r<en;r++){prev+=vi();const c=vi(),x=vi();if(EK[prev])j.ex.stats[EK[prev]]={c,x}}
   for(const part of[5,6,7]){const k=vi();prev=0;const a=[];for(let r=0;r<k;r++){prev+=vi();if(EK[prev])a.push(EK[prev])}if(a.length)j.ex.seen[part]=a}
+  if(p<u.length){const xp=vi(),streak=vi(),best=vi(),l=vi(),freeze=vi(),dd=vi(),dayN=vi();j.game={xp,streak,best,last:l?l+BASE-1:0,freeze,dayD:dd?dd+BASE-1:0,dayN}}
   return j;
 }
 async function kdf(pw,salt){
@@ -506,10 +525,10 @@ async function openBackup(code,pw){
   if(flag===1)raw=await unzip(raw);
   return JSON.parse(new TextDecoder().decode(raw));
 }
-function snapshot(){return{v:1,sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex}}
+function snapshot(){return{v:1,sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex,game:S.game}}
 function applySnapshot(j){
   S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};S.srs=j.srs||{};
-  if(j.srsDay)S.srsDay=j.srsDay;if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);save();
+  if(j.srsDay)S.srsDay=j.srsDay;if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);if(j.game)S.game=Object.assign({xp:0,streak:0,best:0,last:0,dayD:0,dayN:0,freeze:0},j.game);save();
 }
 function backupDlg(){
   const d=$("#dlg"),b=$("#dlgbox");
@@ -553,6 +572,70 @@ function srcSelect(cur,id){return `<select id="${id}" style="padding:8px 10px;bo
 /* ---------- SRS (SM-2 biến thể) ---------- */
 const DAY=864e5;
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/DAY)};
+/* ---------- GAME: trồng cây (XP, cấp, streak luyện đề) ---------- */
+const GOAL=10,STAGES=[[1,"Hạt giống"],[2,"Mầm non"],[4,"Cây con"],[7,"Cây nhỏ"],[11,"Cây ra hoa"],[16,"Cây ra quả"],[22,"Cổ thụ"]];
+const lvT=L=>30*(L-1)*L;                       /* XP tích luỹ cần để đạt cấp L */
+const lvOf=xp=>{let L=1;while(xp>=lvT(L+1))L++;return L};
+const stageOf=L=>{let k=0;STAGES.forEach(([m],i)=>{if(L>=m)k=i});return k};
+function gday(){const g=S.game,d=today();if(g.dayD!==d){g.dayD=d;g.dayN=0}return g}
+function streakNow(){const g=gday(),d=today();return g.last>=d-1||(g.last===d-2&&g.freeze>0)?g.streak:0}
+const gmult=()=>1+Math.min(streakNow(),10)*0.1;
+function gameXp(n){const g=gday(),L0=lvOf(g.xp);g.xp+=n;const L1=lvOf(g.xp);if(L1>L0)toast(`🎉 Cây lên cấp ${L1}!`)}
+function gameExam(base){
+  const g=gday(),d=today(),xp=Math.round(base*gmult());g.dayN++;let bonus=0;
+  if(g.dayN===GOAL&&g.last!==d){const gap=d-g.last;
+    if(gap===1)g.streak++;else if(gap===2&&g.freeze>0){g.freeze--;g.streak++;S.gain.frz=true}else g.streak=1;
+    g.last=d;g.best=Math.max(g.best,g.streak);if(g.streak%7===0)g.freeze=Math.min(2,g.freeze+1);
+    bonus=30+Math.min(g.streak,10)*5;S.gain.goal=true}
+  g.xp+=xp+bonus;S.gain.xp+=xp;S.gain.bonus+=bonus;
+}
+function plantSvg(L,wilt){
+  const k=stageOf(L),lo=STAGES[k][0],hi=k<STAGES.length-1?STAGES[k+1][0]:lo+6,fr=Math.min(1,(L-lo)/(hi-lo)),sc=(.86+.14*fr).toFixed(3);
+  const c1=wilt?"#a39b4f":"#3f9b4a",c2=wilt?"#b9b06a":"#5cb85c",tr="#8a5a2b";
+  const leaf=(x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="4.5" fill="${c2}" transform="rotate(${r} ${x} ${y})"/>`;
+  const fl=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.4" fill="#f4a6c0"/><circle cx="${x}" cy="${y}" r="1.2" fill="#ffd54a"/>`;
+  const ap=(x,y)=>`<circle cx="${x}" cy="${y}" r="4" fill="#d8433b"/><rect x="${x-.5}" y="${y-6}" width="1.2" height="3" fill="${tr}"/>`;
+  const canopy=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c1}"/><circle cx="${cx-r*.6}" cy="${cy+r*.35}" r="${r*.62}" fill="${c2}"/><circle cx="${cx+r*.6}" cy="${cy+r*.35}" r="${r*.62}" fill="${c1}"/>`;
+  let b="";
+  if(k===0)b=`<ellipse cx="60" cy="94" rx="6" ry="4" fill="${tr}"/><path d="M57 93q3-3 6 0" stroke="#b98a52" fill="none"/>`;
+  else if(k===1)b=`<path d="M60 98V78" stroke="${c1}" stroke-width="3.2" stroke-linecap="round"/>${leaf(52,79,-28)}${leaf(68,79,28)}`;
+  else if(k===2)b=`<path d="M60 98V58" stroke="${c1}" stroke-width="3.6" stroke-linecap="round"/>${leaf(51,86,-25)}${leaf(69,86,25)}${leaf(52,72,-30)}${leaf(68,72,30)}${leaf(55,60,-40)}${leaf(65,60,40)}`;
+  else{const big=k===6;
+    b=`<rect x="${big?53:56}" y="${big?58:68}" width="${big?14:8}" height="${big?40:30}" rx="3" fill="${tr}"/>${canopy(60,big?40:56,big?30:22)}`;
+    if(k===4||big)b+=[[48,50],[70,46],[60,36],[78,60],[44,64]].map(([x,y])=>fl(x+(big?0:0),y)).join("");
+    if(k===5||big)b+=[[52,58],[72,54],[62,46],[40,60],[80,62]].map(([x,y])=>ap(x,y)).join("");
+    if(big)b+=`<text x="22" y="30" font-size="12" fill="#ffd54a" class="spk">✦</text><text x="92" y="24" font-size="10" fill="#ffd54a" class="spk" style="animation-delay:1s">✦</text>`}
+  const drop=wilt?`<path d="M96 40c-4 7-6 10-6 13a6 6 0 0 0 12 0c0-3-2-6-6-13z" fill="#5bb6e8" opacity=".85"/>`:"";
+  return `<svg class="plant" viewBox="0 0 120 130" role="img" aria-label="${STAGES[k][1]}, cấp ${L}"><g transform="translate(60 98) scale(${sc}) translate(-60 -98)"><g class="${wilt?"wilt":"sway"}">${b}</g></g>
+    <path d="M36 102h48l-5 23H41z" fill="#c9764c"/><rect x="32" y="96" width="56" height="9" rx="3" fill="#dc8a5e"/><rect x="34" y="96" width="52" height="3" fill="#6b4423" opacity=".55"/>${drop}</svg>`;
+}
+function gameCard(){
+  const g=gday(),d=today(),L=lvOf(g.xp),k=stageOf(L),a=lvT(L),z=lvT(L+1),pct=Math.round((g.xp-a)/(z-a)*100);
+  const done=g.last===d,st=streakNow(),wilt=g.last>0&&d-g.last>=3&&!done;
+  const nx=STAGES[k+1],n=Math.min(g.dayN,GOAL);
+  const dots=Array.from({length:GOAL},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("");
+  let msg;
+  if(done)msg=`✅ Đã đạt mục tiêu hôm nay — streak ${st} ngày được giữ.`;
+  else if(wilt)msg=`💧 Cây đang khát nước vì lâu chưa luyện. Làm ${GOAL-n} câu để tưới và bắt đầu lại streak.`;
+  else if(st>0)msg=`Làm thêm <b>${GOAL-n}</b> câu để giữ streak ${st} ngày.`;
+  else msg=`Làm <b>${GOAL}</b> câu Luyện đề mỗi ngày để bắt đầu streak và nuôi cây lớn.`;
+  const gn=S.gain,gm=gn?`<div class="gain">+${gn.xp} XP${gn.bonus?` · thưởng mục tiêu ngày +${gn.bonus}`:""}${gmult()>1?` · nhân ×${gmult().toFixed(1)}`:""}${gn.frz?" · 🧊 đã dùng 1 lá chắn":""}</div>`:"";
+  return `<section class="card game">${plantSvg(L,wilt)}<div class="ginfo">
+    <div class="gtop"><b>${STAGES[k][1]}</b> · Cấp ${L}<span class="xp">${g.xp} XP</span></div>
+    <div class="progress"><div style="width:${pct}%"></div></div>
+    <div class="gsub">${g.xp-a}/${z-a} XP lên cấp ${L+1}${nx?` · cấp ${nx[0]} thành “${nx[1]}”`:""}</div>
+    <div class="gday"><span class="dots" aria-label="${n}/${GOAL} câu hôm nay">${dots}</span> ${msg}</div>
+    ${gm}<div class="gchips"><span class="chip">🔥 Streak <b>${st}</b></span><span class="chip">🏆 Kỷ lục <b>${g.best}</b></span><span class="chip" title="Tự dùng khi lỡ đúng 1 ngày. Nhận 1 cái sau mỗi 7 ngày streak (tối đa 2)">🧊 Lá chắn <b>${g.freeze}</b></span><span class="chip">⚡ ×${gmult().toFixed(1)} XP</span></div>
+    <details class="grules"><summary>Cách tính XP &amp; lên cấp</summary><ul>
+      <li>Luyện đề: đúng lần đầu <b>+10</b> · sửa lại câu từng sai <b>+8</b> · làm lại câu đã đúng <b>+4</b> · câu sai vẫn <b>+2</b>.</li>
+      <li>Luyện tập từ vựng/flashcard: mỗi câu đúng <b>+3</b> (không tính vào streak).</li>
+      <li>Mục tiêu ngày: <b>${GOAL} câu Luyện đề</b> → giữ streak và thưởng 30 + 5×streak XP (tối đa +80).</li>
+      <li>Streak nhân XP: +10% mỗi ngày liên tiếp, tối đa ×2.</li>
+      <li>Cứ 7 ngày liền được 1 🧊 lá chắn (tối đa 2), tự dùng khi lỡ đúng 1 ngày.</li>
+      <li>XP tích luỹ cần cho cấp L = 30×(L−1)×L: cấp 2 = 60, cấp 5 = 600, cấp 10 = 2.700, cấp 22 (Cổ thụ) = 13.860.</li>
+      <li>Cây không bao giờ mất XP; nếu bỏ ≥3 ngày nó chỉ héo đi cho tới khi bạn luyện lại.</li></ul></details>
+  </div></section>`;
+}
 const newToday=()=>S.srsDay.d===today()?S.srsDay.n:0;
 function srsNext(v,g){
   const s=S.srs[v.w]||{ef:2.5,int:0,reps:0};
@@ -666,7 +749,7 @@ function fcAnswer(x){
 }
 function record(v,ok){
   const s=S.stats[v.w]||(S.stats[v.w]={c:0,x:0,streak:0});
-  if(ok){s.c++;s.streak=(s.streak||0)+1}else{s.x++;s.streak=0}save();
+  if(ok){s.c++;s.streak=(s.streak||0)+1;gameXp(3)}else{s.x++;s.streak=0}save();
 }
 
 /* ---------- QUIZ ---------- */
@@ -823,7 +906,7 @@ function renderExam(){
   if(!S.exq)drawExam();
   const q=S.exq;
   const sess=S.exsess,tot=sess.c+sess.x;
-  let html=`<div class="ex-wrap"><section class="card exbar">
+  let html=`<div class="ex-wrap">${gameCard()}<section class="card exbar">
     <div class="seg" role="group" aria-label="Chọn Part">${[5,6,7].map(p=>`<button data-part="${p}" aria-pressed="${c.part===p}">Part ${p} <span style="font-weight:400;opacity:.7">(${counts[p]})</span></button>`).join("")}</div>
     <select id="exmode" aria-label="Cách chọn câu"><option value="rand"${c.mode==="rand"?" selected":""}>Ngẫu nhiên (không lặp trong vòng)</option><option value="new"${c.mode==="new"?" selected":""}>Ưu tiên câu chưa làm</option><option value="wrong"${c.mode==="wrong"?" selected":""}>Chỉ câu đang sai</option></select>
     ${tests.length>1?`<select id="extest"><option value="">Mọi đề</option>${tests.map(t=>`<option value="${t}"${String(c.test)===String(t)?" selected":""}>Test ${t}</option>`).join("")}</select>`:""}
@@ -871,16 +954,17 @@ function bindExamBar(){
 function submitExam(){
   const q=S.exq;if(!q||q.done)return;
   if(!q.picks.every(i=>q.sel[q.it.qs[i].n]!==undefined))return;
-  q.done=true;
+  q.done=true;S.gain={xp:0,bonus:0,goal:false,frz:false};const L0=lvOf(S.game.xp);
   for(const i of q.picks){
     const qq=q.it.qs[i],key=q.it.id+"#"+qq.n,ok=q.sel[qq.n]===qq.a;
     const s=S.ex.stats[key]||(S.ex.stats[key]={c:0,x:0});
+    gameExam(ok?(s.c?4:s.x?8:10):2);
     if(ok){s.c++;S.exsess.c++}else{s.x++;S.exsess.x++}
     s.last=ok;
   }
-  save();renderExam();
+  save();renderHead();renderExam();const L1=lvOf(S.game.xp);if(L1>L0)toast(`🎉 Cây lên cấp ${L1}!`+(stageOf(L1)>stageOf(L0)?` Giờ là “${STAGES[stageOf(L1)][1]}”`:""));
 }
-function nextExam(){S.exq=null;renderExam();window.scrollTo({top:0})}
+function nextExam(){S.gain=null;S.exq=null;renderExam();window.scrollTo({top:0})}
 
 /* ---------- tabs & keys ---------- */
 function setTab(t){
