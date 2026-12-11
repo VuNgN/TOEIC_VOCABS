@@ -710,8 +710,9 @@ function renderStats(){
 const FB={cfg:window.FIREBASE_CONFIG||null,m:null,db:null,auth:null,user:null,nick:null,authReady:false,loading:false,err:"",syncErr:"",synced:0,mode:"xp",list:[],unsub:null,busy:false,msg:""};
 const FBERR={"auth/invalid-credential":"Email hoặc mật khẩu không đúng.","auth/wrong-password":"Mật khẩu không đúng.","auth/user-not-found":"Không có tài khoản với email này.","auth/email-already-in-use":"Email này đã có tài khoản — hãy đăng nhập.","auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.","auth/invalid-email":"Email không hợp lệ.","auth/missing-password":"Hãy nhập mật khẩu.","auth/popup-closed-by-user":"Bạn đã đóng cửa sổ đăng nhập.","auth/cancelled-popup-request":"Bạn đã đóng cửa sổ đăng nhập.","auth/popup-blocked":"Trình duyệt chặn cửa sổ đăng nhập — hãy cho phép popup hoặc dùng email/mật khẩu.","auth/operation-not-supported-in-this-environment":"Môi trường này không hỗ trợ đăng nhập Google — hãy dùng email/mật khẩu.","auth/operation-not-allowed":"Phương thức đăng nhập này chưa được bật trong Firebase Console.","auth/unauthorized-domain":"Tên miền này chưa nằm trong Authorized domains của Firebase.","auth/network-request-failed":"Lỗi mạng, thử lại sau.","auth/too-many-requests":"Thử quá nhiều lần, hãy đợi một lúc.","PERMISSION_DENIED":"Bị từ chối bởi Rules (điểm cục bộ có thể thấp hơn hoặc tăng quá nhanh so với điểm đã lên bảng)."};
 const fbMsg=e=>{const c=(e&&e.code)||"";return FBERR[c]||FBERR[String(c).toUpperCase()]||((e&&e.message||"").includes("PERMISSION_DENIED")?FBERR.PERMISSION_DENIED:(e&&e.message)||String(e))};
-async function fbInit(){
-  if(FB.m||!FB.cfg||FB.loading)return;FB.loading=true;FB.err="";
+function fbInit(){if(FB.m||!FB.cfg)return Promise.resolve();return FB.p||(FB.p=fbLoad().finally(()=>{FB.p=null}))}
+async function fbLoad(){
+  FB.loading=true;FB.err="";
   try{
     const B="https://www.gstatic.com/firebasejs/10.14.1/";
     const[a,au,d]=await Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-database.js")]);
@@ -763,7 +764,7 @@ function renderRank(){
   if(!FB.m||!FB.authReady){
     m.innerHTML=`<div class="card empty">${FB.err?esc(FB.err)+`<div style="margin-top:10px"><button class="btn" id="fbretry">Thử lại</button></div>`:"Đang kết nối Firebase…"}</div>`;
     const rt=$("#fbretry");if(rt)rt.onclick=()=>{FB.err="";renderRank()};
-    if(!FB.err)fbInit().then(()=>{if(S.tab==="rank")renderRank()});return}
+    if(!FB.m&&!FB.err)fbInit().then(()=>{if(S.tab==="rank")renderRank()});return}
   if(!FB.user){
     m.innerHTML=`<section class="card authcard"><h3 style="margin:0 0 4px">🏆 Đăng nhập để vào bảng xếp hạng</h3><p class="hint" style="margin-top:0">Chỉ điểm tổng hợp (XP, cấp, streak) và biệt danh của bạn được đưa lên bảng; từ vựng và bài làm vẫn ở trong trình duyệt.</p>
       <button class="btn pri" id="gl" style="width:100%;margin-bottom:12px">Đăng nhập với Google</button>
