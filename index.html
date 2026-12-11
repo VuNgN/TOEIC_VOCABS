@@ -708,8 +708,8 @@ function renderStats(){
 
 /* ---------- TAB XẾP HẠNG (Firebase Auth + Realtime Database) ---------- */
 const FB={cfg:window.FIREBASE_CONFIG||null,m:null,db:null,auth:null,user:null,nick:null,authReady:false,loading:false,err:"",syncErr:"",synced:0,mode:"xp",list:[],unsub:null,busy:false,msg:""};
-const FBERR={"auth/invalid-credential":"Email hoặc mật khẩu không đúng.","auth/wrong-password":"Mật khẩu không đúng.","auth/user-not-found":"Không có tài khoản với email này.","auth/email-already-in-use":"Email này đã có tài khoản — hãy đăng nhập.","auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.","auth/invalid-email":"Email không hợp lệ.","auth/missing-password":"Hãy nhập mật khẩu.","auth/popup-closed-by-user":"Bạn đã đóng cửa sổ đăng nhập.","auth/cancelled-popup-request":"Bạn đã đóng cửa sổ đăng nhập.","auth/popup-blocked":"Trình duyệt chặn cửa sổ đăng nhập — hãy cho phép popup hoặc dùng email/mật khẩu.","auth/operation-not-supported-in-this-environment":"Môi trường này không hỗ trợ đăng nhập Google — hãy dùng email/mật khẩu.","auth/operation-not-allowed":"Phương thức đăng nhập này chưa được bật trong Firebase Console.","auth/unauthorized-domain":"Tên miền này chưa nằm trong Authorized domains của Firebase.","auth/network-request-failed":"Lỗi mạng, thử lại sau.","auth/too-many-requests":"Thử quá nhiều lần, hãy đợi một lúc.","PERMISSION_DENIED":"Bị từ chối bởi Rules (điểm cục bộ có thể thấp hơn hoặc tăng quá nhanh so với điểm đã lên bảng)."};
-const fbMsg=e=>{const c=(e&&e.code)||"";return FBERR[c]||FBERR[String(c).toUpperCase()]||((e&&e.message||"").includes("PERMISSION_DENIED")?FBERR.PERMISSION_DENIED:(e&&e.message)||String(e))};
+const FBERR={"auth/invalid-credential":"Email hoặc mật khẩu không đúng.","auth/wrong-password":"Mật khẩu không đúng.","auth/user-not-found":"Không có tài khoản với email này.","auth/email-already-in-use":"Email này đã có tài khoản — hãy đăng nhập.","auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.","auth/invalid-email":"Email không hợp lệ.","auth/missing-password":"Hãy nhập mật khẩu.","auth/popup-closed-by-user":"Bạn đã đóng cửa sổ đăng nhập.","auth/cancelled-popup-request":"Bạn đã đóng cửa sổ đăng nhập.","auth/popup-blocked":"Trình duyệt chặn cửa sổ đăng nhập — hãy cho phép popup hoặc dùng email/mật khẩu.","auth/operation-not-supported-in-this-environment":"Môi trường này không hỗ trợ đăng nhập Google — hãy dùng email/mật khẩu.","auth/operation-not-allowed":"Phương thức đăng nhập này chưa được bật trong Firebase Console.","auth/unauthorized-domain":"Tên miền này chưa nằm trong Authorized domains của Firebase.","auth/network-request-failed":"Lỗi mạng, thử lại sau.","auth/too-many-requests":"Thử quá nhiều lần, hãy đợi một lúc.","TIMEOUT":"Không nhận được phản hồi từ Realtime Database sau 10 giây. Thường do databaseURL sai khu vực (hãy thêm databaseURL vào firebase-config.js) hoặc chưa tạo database.","PERMISSION_DENIED":"Bị từ chối bởi Rules (điểm cục bộ có thể thấp hơn hoặc tăng quá nhanh so với điểm đã lên bảng)."};
+const fbMsg=(e,ctx)=>{const c=String((e&&e.code)||"").toUpperCase(),pd=c==="PERMISSION_DENIED"||c==="DATABASE/PERMISSION-DENIED"||(e&&e.message||"").includes("PERMISSION_DENIED");if(pd)return ctx==="read"?"Realtime Database từ chối truy cập — hãy dán Rules từ database.rules.json vào tab Rules rồi Publish.":FBERR.PERMISSION_DENIED;return FBERR[e&&e.code]||FBERR[c]||(e&&e.message)||String(e)};
 function fbInit(){if(FB.m||!FB.cfg)return Promise.resolve();return FB.p||(FB.p=fbLoad().finally(()=>{FB.p=null}))}
 async function fbLoad(){
   FB.loading=true;FB.err="";
@@ -717,12 +717,16 @@ async function fbLoad(){
     const B="https://www.gstatic.com/firebasejs/10.14.1/";
     const[a,au,d]=await Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-database.js")]);
     const app=a.initializeApp(FB.cfg);FB.auth=au.getAuth(app);FB.db=d.getDatabase(app);FB.m={...a,...au,...d};
-    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";fbUnsub();if(u)fbProfile();else if(S.tab==="rank")renderRank()});
+    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";FB.err="";FB.prof=u?"loading":"";fbUnsub();if(S.tab==="rank")renderRank();if(u)fbProfile()});
   }catch(e){FB.err="Không tải được Firebase ("+(e.message||e)+"). Kiểm tra kết nối mạng.";FB.m=null}
   FB.loading=false;
 }
 async function fbProfile(){
-  try{const sn=await FB.m.get(FB.m.ref(FB.db,`leaderboard/${FB.user.uid}/n`));FB.nick=sn.exists()?sn.val():null}catch(e){FB.err=fbMsg(e)}
+  const u=FB.user;FB.prof="loading";FB.err="";
+  try{
+    const sn=await Promise.race([FB.m.get(FB.m.ref(FB.db,`leaderboard/${u.uid}/n`)),new Promise((_,j)=>setTimeout(()=>j({code:"TIMEOUT"}),10000))]);
+    if(FB.user!==u)return;FB.nick=sn.exists()?sn.val():null;FB.prof="ok"
+  }catch(e){if(FB.user!==u)return;FB.prof="error";FB.err=fbMsg(e,"read")}
   if(S.tab==="rank")renderRank();if(FB.nick)fbSync(true);
 }
 let fbT;function fbSync(now){if(!FB.m||!FB.user||!FB.nick)return;clearTimeout(fbT);fbT=setTimeout(fbPush,now?0:4000)}
@@ -739,7 +743,7 @@ function fbListen(){
   fbUnsub();const m=FB.m,mode=FB.mode;
   const base=m.ref(FB.db,mode==="wk"?`weekly/${WK(today())}`:"leaderboard");
   const q=m.query(base,m.orderByChild(mode==="st"?"st":"xp"),m.limitToLast(50));
-  FB.unsub=m.onValue(q,sn=>{const a=[];sn.forEach(c=>{a.push({uid:c.key,...c.val()})});FB.list=a;FB.err="";drawBoard()},e=>{FB.err=fbMsg(e);drawBoard()});
+  FB.unsub=m.onValue(q,sn=>{const a=[];sn.forEach(c=>{a.push({uid:c.key,...c.val()})});FB.list=a;FB.err="";drawBoard()},e=>{FB.err=fbMsg(e,"read");drawBoard()});
 }
 function boardVal(r){return FB.mode==="st"?((Date.now()-(r.t||0))>2.5*DAY?0:(r.st||0)):(r.xp||0)}
 function drawBoard(){
@@ -778,6 +782,9 @@ function renderRank(){
     $("#su").onclick=()=>run((e,w)=>createUserWithEmailAndPassword(FB.auth,e,w));
     $("#rs").onclick=()=>run(async e=>{if(!e){$("#aerr").textContent="Nhập email trước.";return}await sendPasswordResetEmail(FB.auth,e);$("#aerr").style.color="var(--acc)";$("#aerr").textContent="Đã gửi email đặt lại mật khẩu."});
     $("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#si").click()});return}
+  if(FB.prof==="loading"){m.innerHTML=`<div class="card empty">Đang tải hồ sơ xếp hạng… <div style="margin-top:10px"><button class="btn ghost sm" id="lout0">Đăng xuất</button></div></div>`;$("#lout0").onclick=()=>FB.m.signOut(FB.auth);return}
+  if(FB.prof==="error"){m.innerHTML=`<section class="card authcard"><h3 style="margin:0 0 6px">Không kết nối được bảng xếp hạng</h3><div class="err" style="min-height:0;margin-bottom:10px">${esc(FB.err)}</div><div class="row2"><button class="btn pri" id="prty">Thử lại</button><button class="btn ghost" id="lout0">Đăng xuất</button></div></section>`;
+    $("#prty").onclick=()=>{fbProfile();renderRank()};$("#lout0").onclick=()=>FB.m.signOut(FB.auth);return}
   if(!FB.nick||FB.editNick){
     const def=FB.nick||((FB.user.displayName||"").split(" ").pop()||(FB.user.email||"").split("@")[0]||"").slice(0,20);
     m.innerHTML=`<section class="card authcard"><h3 style="margin:0 0 4px">Chọn biệt danh hiển thị</h3><p class="hint" style="margin-top:0">Mọi người đăng nhập đều thấy biệt danh này trên bảng xếp hạng (2–20 ký tự). Nên dùng tên không tiết lộ thông tin cá nhân.</p>
