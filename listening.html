@@ -13,7 +13,8 @@
 @media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1c2028;--ink:#eceff4;--mute:#9aa4b5;--line:#2c323d;--soft:#242a34;--acc:#4cc2b2;--acc-ink:#0b1f1c;--acc-soft:#173a36;--warn:#f0a35e;--warn-soft:#3a2a18;--ok:#5ed08e;--ok-soft:#173326;--bad:#ff8a80;--bad-soft:#3b1d1a}}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
-button,textarea,select{font:inherit;color:inherit}
+button,textarea,select,input{font:inherit;color:inherit}
+input#who{padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);min-width:0}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:9px}
 button:hover{border-color:var(--acc)}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
@@ -54,6 +55,29 @@ dt,dd{margin:0}
 body.embed{background:transparent}
 body.embed .wrap{padding:0;max-width:none}
 body.embed header>div{display:none}
+/* bản PDF */
+#report{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body.printing{background:#fff;color:#000;font-size:11.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;--bad:#b42318;--bad-soft:#fde4e1;--warn:#8a3b06;--warn-soft:#fdeede}
+  body.printing>*:not(#report){display:none!important}
+  body.printing #report{display:block}
+  #report h1{font-size:18pt;margin:0 0 8px}
+  #report table{width:100%;border-collapse:collapse;font-size:10.5pt}
+  #report th,#report td{border:1px solid #bbb;padding:4px 8px;text-align:left}
+  #report th{background:#f0f0f0;width:1%;white-space:nowrap}
+  #report .legend{margin:8px 0 12px;font-size:9.5pt}
+  #report article{border:1px solid #bbb;border-radius:6px;padding:8px 10px;margin-bottom:8px;break-inside:avoid}
+  #report h3{display:flex;gap:8px;align-items:baseline;margin:0 0 4px;font-size:12pt}
+  #report h3 small{font-weight:400;font-size:9.5pt;color:#555;flex:1}
+  #report p{display:flex;gap:10px;margin:3px 0}
+  #report label{flex:0 0 26mm;color:#555;font-size:9.5pt;padding-top:2px}
+  #report p>span{flex:1;min-width:0;overflow-wrap:anywhere}
+  #report .w{padding:0 2px;margin:0}
+  #report .w.miss{text-decoration:underline;font-weight:700}
+  #report .w s,#report .w.extra{opacity:1;font-size:.9em}
+  #report .teacher>span{min-height:16mm;background:repeating-linear-gradient(transparent 0 7.6mm,#ccc 7.6mm 8mm)}
+}
 </style>
 </head>
 <body>
@@ -69,6 +93,7 @@ body.embed header>div{display:none}
 <main id="main"></main>
 </div>
 <div id="toast" role="status"></div>
+<div id="report"></div>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" hidden>
 <input type="file" id="restore" accept=".json" hidden>
 <script src="listening-core.js"></script>
@@ -249,6 +274,7 @@ async function check(){
   result=LC.diffWords(it.text,it.typed||'');reveal=true;
   const passed=result.score>=PASS;
   if(view==='lesson'){
+    if(it.first===undefined)it.first=it.typed||'';
     it.score=result.score;
     if(!passed||it.marked)ensureCard(it);
     else{const c=cards.find(x=>x.id===cardId(lesson,it));if(c&&!c.reviewed)dropCard(c);}
@@ -260,7 +286,7 @@ async function check(){
 }
 function editScript(){editing=true;reveal=true;render();const e=$('#script');if(e)e.focus();}
 function saveScript(){
-  const it=item(),t=$('#script').value.trim();it.text=t;it.err='';editing=false;
+  const it=item(),t=$('#script').value.trim();if(t!==it.text)it.edited=!!t;it.text=t;it.err='';editing=false;
   if(view==='lesson'){const c=cards.find(x=>x.id===cardId(lesson,it));if(c){c.text=t;saveCard(c);}saveLesson();}
   else saveCard(it);
   if(result&&t)result=LC.diffWords(t,it.typed||'');
@@ -310,6 +336,37 @@ async function restore(f){
   }catch(e){toast('Không đọc được file sao lưu này.');}
 }
 
+/* ---------- bản PDF gửi cô (in ra PDF bằng trình duyệt) ---------- */
+function student(){try{return localStorage.getItem('toeic-listening-name')||'';}catch(e){return '';}}
+const pct=x=>Math.round(x*100)+'%';
+function reportHTML(l,who){
+  const r=LC.reportData(l.segs);
+  const cards=r.items.map(i=>`<article>
+    <h3>Câu ${i.no} <small>tại ${fmt(i.start)} trong file nghe${i.marked?' · ★ em thấy khó nghe':''}</small><b>${i.first?pct(i.first.score):'chưa chép'}</b></h3>
+    ${i.typed!==undefined?`<p><label>Em nghe được</label><span>${esc(i.typed)||'<i>(không nghe ra)</i>'}</span></p>`:''}
+    <p><label>Script${i.machine?' (máy)':''}</label><span>${i.first?diffHTML(i.first):esc(i.text)||'<i>(chưa có script)</i>'}</span></p>
+    ${i.first&&i.latest!==null&&Math.round(i.latest*100)!==Math.round(i.first.score*100)?`<p><label>Sau khi ôn</label><span>${pct(i.latest)}</span></p>`:''}
+    <p class="teacher"><label>Cô chữa</label><span></span></p>
+  </article>`).join('');
+  return `<h1>Bài chữa nghe TOEIC</h1>
+    <table><tr><th>Học viên</th><td>${esc(who)}</td><th>Ngày xuất</th><td>${new Date().toLocaleDateString('vi-VN')}</td></tr>
+    <tr><th>File nghe</th><td colspan="3">${esc(l.name)}</td></tr>
+    <tr><th>Số câu đã chép</th><td>${r.attempted}</td><th>Đúng trung bình (lần đầu)</th><td>${r.average===null?'—':pct(r.average)}</td></tr></table>
+    <div class="legend">Chú thích: <span class="w miss">từ bị bỏ sót</span> <span class="w wrong">từ đúng <s>từ em nghe nhầm</s></span> <span class="w extra">từ thừa</span>. “(máy)” là script do máy tạo, chưa được kiểm tra, cô xem giúp em.</div>
+    ${cards}`;
+}
+function exportPDF(){
+  if(view!=='lesson')return;
+  if(!LC.reportData(lesson.segs).items.length){toast('Chưa có câu nào để xuất. Hãy chấm hoặc đánh dấu ★ ít nhất một câu.');return;}
+  const who=$('#who').value.trim();
+  $('#report').innerHTML=reportHTML(lesson,who);
+  const old=document.title;
+  document.title=['Chua nghe',who,lesson.name.replace(/\.[^.]+$/,'')].filter(Boolean).join(' - ');
+  document.body.classList.add('printing');
+  window.addEventListener('afterprint',()=>{document.title=old;document.body.classList.remove('printing');},{once:true});
+  window.print();
+}
+
 /* ---------- giao diện ---------- */
 function diffHTML(r){
   return r.ops.map(o=>o.t==='ok'?`<span class="w">${esc(o.ref)}</span>`
@@ -357,7 +414,8 @@ function render(){
     <section class="card"><b>Bài đã mở</b><ul class="lessons">${lessons.map((l,i)=>`<li><span>${esc(l.name)} <span class="mute">${l.segs.length} câu · ${l.segs.filter(s=>s.marked||s.score<PASS).length} câu khó</span></span><button data-open="${i}">Mở</button><button data-del="${i}">Xoá</button></li>`).join('')||'<li class="mute">Chưa có bài nào.</li>'}</ul></section>
     <div class="row" style="margin-top:12px"><button data-act="backup">Sao lưu câu ôn</button><button data-act="restore">Nhập bản sao lưu</button></div>`;
   }else if(view==='lesson'){
-    main.innerHTML=`<div class="row" style="margin-bottom:8px"><button data-go="home">← Danh sách bài</button><button data-act="filter" class="${onlyMarked?'on':''}">Chỉ câu ★ <kbd>f</kbd></button><span class="mute">${esc(lesson.name)}</span></div>
+    main.innerHTML=`<div class="row" style="margin-bottom:8px"><button data-go="home">← Danh sách bài</button><button data-act="filter" class="${onlyMarked?'on':''}">Chỉ câu ★ <kbd>f</kbd></button><span class="mute">${esc(lesson.name)}</span>
+    <span style="flex:1"></span><input id="who" placeholder="Họ tên của bạn" aria-label="Họ tên ghi trên bản PDF" value="${esc(student())}"><button data-act="pdf">Xuất PDF cho cô <kbd>p</kbd></button></div>
     <div class="cols"><ul class="card segs" id="segs"></ul>${panel(`Câu ${cur+1}/${lesson.segs.length}`)}</div>`;
     paintList();status();
   }else if(view==='review'){
@@ -369,7 +427,7 @@ function render(){
       main.innerHTML=panel(`Ôn ${qi+1}/${queue.length} <span class="mute">${esc(it.lesson)}</span>`);status();
     }
   }else{
-    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['r hoặc Space','Nghe lại câu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Nghe lại mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
+    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['r hoặc Space','Nghe lại câu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Nghe lại mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['p','Xuất PDF cho cô'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
   }
 }
 function go(v){
@@ -382,7 +440,7 @@ const ACT={play,slow:()=>setSpeed(-0.1),fast:()=>setSpeed(0.1),
   mark:toggleMark,merge,split,check,edit:editScript,savescript:saveScript,next:()=>move(1),
   filter:()=>{onlyMarked=!onlyMarked;render();},
   forget:()=>{const c=item();if(c&&confirm('Bỏ câu này khỏi danh sách ôn?')){dropCard(c);reset();queue.splice(qi,1);qi=Math.min(qi,queue.length-1);if(qi<0)qi=0;render();}},
-  backup,restore:()=>$('#restore').click()};
+  backup,restore:()=>$('#restore').click(),pdf:exportPDF};
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
@@ -398,9 +456,9 @@ $('#restore').onchange=e=>{if(e.target.files[0])restore(e.target.files[0]);e.tar
   e.preventDefault();const d=$('#drop');if(d)d.classList.toggle('over',n==='dragover');
   if(n==='drop'&&view==='home')addFile(e.dataTransfer.files[0]);
 }));
-document.addEventListener('input',e=>{if(e.target.id==='ans'&&item())item().typed=e.target.value;});
+document.addEventListener('input',e=>{if(e.target.id==='who'){try{localStorage.setItem('toeic-listening-name',e.target.value);}catch(x){}}if(e.target.id==='ans'&&item())item().typed=e.target.value;});
 document.addEventListener('keydown',e=>{
-  const t=e.target,typing=t.tagName==='TEXTAREA';
+  const t=e.target,typing=t.tagName==='TEXTAREA'||t.tagName==='INPUT';
   if(e.isComposing)return;
   if(typing){
     if(e.key==='Escape')t.blur();
@@ -416,7 +474,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&t.tagName==='BUTTON')return;
   const k={j:()=>move(1),k:()=>move(-1),r:play,' ':play,l:ACT.loop,'[':ACT.slow,']':ACT.fast,e:editScript,
     i:()=>$('#ans').focus(),Enter:()=>$('#ans').focus()};
-  if(view==='lesson')Object.assign(k,{m:toggleMark,J:merge,s:split,f:ACT.filter});else k.x=ACT.forget;
+  if(view==='lesson')Object.assign(k,{m:toggleMark,J:merge,s:split,f:ACT.filter,p:exportPDF});else k.x=ACT.forget;
   if(k[e.key]){e.preventDefault();k[e.key]();}
 });
 

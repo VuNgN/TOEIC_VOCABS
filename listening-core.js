@@ -88,6 +88,19 @@ function encodeWav(x,rate){
   for(let i=0;i<x.length;i++){const s=Math.max(-1,Math.min(1,x[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true);}
   return buf;
 }
-const api={tokenize,diffWords,segment,splitPoint,schedule,encodeWav};
+/* Số liệu cho bản PDF: chấm theo lần chép đầu tiên để thấy đúng chỗ nghe yếu. */
+function reportData(segs){
+  const items=[];
+  segs.forEach((s,i)=>{
+    const first=s.first!==undefined?s.first:s.score!==undefined?s.typed||'':undefined;
+    if(first===undefined&&!s.marked)return;
+    items.push({no:i+1,start:s.start,text:s.text||'',marked:!!s.marked,machine:!s.edited,typed:first,
+      first:first!==undefined&&s.text?diffWords(s.text,first):null,latest:s.score===undefined?null:s.score});
+  });
+  const done=items.filter(i=>i.first);
+  return {items,attempted:done.length,marked:items.filter(i=>i.marked).length,
+    average:done.length?done.reduce((a,i)=>a+i.first.score,0)/done.length:null};
+}
+const api={tokenize,diffWords,segment,splitPoint,schedule,encodeWav,reportData};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LC=api;
 })(this);

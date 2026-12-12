@@ -48,3 +48,17 @@ test('WAV 16-bit mono',()=>{
   assert.equal(b.byteLength,50);assert.equal(v.getUint32(24,true),R);
   assert.equal(v.getInt16(46,true),32767);
 });
+test('báo cáo: chỉ lấy câu đã chép hoặc đánh dấu, chấm theo lần chép đầu',()=>{
+  const r=C.reportData([
+    {start:0,end:2,text:'a b',first:'a',typed:'a b',score:1},
+    {start:2,end:4,text:'chưa đụng tới'},
+    {start:4,end:6,text:'c d',marked:true},
+    {start:6,end:8,text:'e f',typed:'e f',score:1,edited:true},
+  ]);
+  assert.deepEqual(r.items.map(i=>i.no),[1,3,4]);
+  assert.deepEqual([r.items[0].first.score,r.items[0].latest],[0.5,1]);
+  assert.equal(r.items[1].first,null);
+  assert.equal(r.items[1].machine,true);assert.equal(r.items[2].machine,false);
+  assert.deepEqual([r.attempted,r.marked,r.average],[2,1,0.75]);
+});
+test('báo cáo rỗng',()=>{assert.deepEqual(C.reportData([{start:0,end:1}]),{items:[],attempted:0,marked:0,average:null});});
