@@ -235,6 +235,10 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .exfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .disc{color:var(--mute);font-size:12.5px;margin-top:8px}
 .copyright{margin:18px 4px 28px;padding-top:12px;border-top:1px solid var(--line,#e5dfd2);text-align:center}
+/* tab Chữa nghe: ẩn thống kê từ vựng cho gọn */
+body.onlisten .statwrap,body.onlisten #sub{display:none}
+body.onlisten .wrap{padding-bottom:0}
+body.onlisten header.top{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -252,7 +256,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
     <button role="tab" data-tab="quiz" aria-selected="false">Luyện tập</button>
   </nav>
   <main id="main"></main>
-  <iframe id="listen" title="Chữa đề nghe" hidden style="width:100%;height:max(600px,calc(100vh - 40px));border:0;display:block"></iframe>
+  <iframe id="listen" title="Chữa đề nghe" hidden style="border:0;display:block;width:100vw;margin-left:calc(50% - 50vw);height:600px"></iframe>
 </div>
 
 <div class="backdrop" id="bd"></div>
@@ -1172,12 +1176,15 @@ function nextExam(){S.gain=null;S.exq=null;renderExam();window.scrollTo({top:0})
 
 /* ---------- tabs & keys ---------- */
 /* Tab "Chữa nghe" là listening.html trong khung riêng: giữ nguyên bài đang chữa khi chuyển tab, không đụng phím/CSS của sổ tay. */
+/* khung chiếm hết phần còn lại của màn hình để chỉ có một thanh cuộn */
+function fitListen(){const f=$("#listen");if(!f.hidden)f.style.height=Math.max(420,window.innerHeight-f.getBoundingClientRect().top-window.scrollY)+"px"}
+window.addEventListener("resize",fitListen);
 function showListen(t){
   const f=$("#listen"),on=t==="listen";
   if(!on&&!f.hidden&&f.contentWindow)f.contentWindow.postMessage("listen:pause","*");
-  f.hidden=!on;$("#main").hidden=on;
+  f.hidden=!on;$("#main").hidden=on;document.body.classList.toggle("onlisten",on);if(on){window.scrollTo(0,0);fitListen()}
   if(on){
-    if(!f.getAttribute("src")){f.onload=()=>f.contentWindow.focus();f.src="listening.html?embed=1&v=6"}
+    if(!f.getAttribute("src")){f.onload=()=>f.contentWindow.focus();f.src="listening.html?embed=1&v=7"}
     else f.contentWindow.focus();
   }
   return on;
