@@ -116,13 +116,15 @@ onmessage=async e=>{
   catch(err){model=null;postMessage({id,error:String(err&&err.message||err)});}
 };`;
 let worker=null,jobs=new Map(),jobId=0,asrNote='';
+const NO_WORKER='Trang này đang chạy ở nơi chặn nhận dạng giọng nói (ví dụ khung xem trước). Hãy tải file về và mở bằng Chrome hoặc Edge.';
 function killWorker(msg){
   jobs.forEach(j=>j.no(new Error(msg)));jobs.clear();if(worker)worker.terminate();worker=null;
 }
 function transcribe(samples){
   if(window.__transcribe)return window.__transcribe(samples);
   if(!worker){
-    worker=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));
+    try{worker=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));}
+    catch(e){console.warn(e);return Promise.reject(new Error(NO_WORKER));}
     worker.onmessage=e=>{const m=e.data;
       if(m.progress!==undefined){asrNote=`Đang tải mô hình nhận dạng (chỉ lần đầu): ${m.progress}%`;status();return;}
       asrNote='';const j=jobs.get(m.id);jobs.delete(m.id);if(j)m.error?j.no(new Error(m.error)):j.ok(m.text);};
@@ -343,6 +345,7 @@ function render(){
   badge();
   if(view==='home'){
     main.innerHTML=`<label class="drop" id="drop" tabindex="0"><b>Thả file MP3 vào đây</b> hoặc bấm để chọn<div class="mute">File chỉ nằm trên máy này, không gửi đi đâu.</div></label>
+    ${/claudeusercontent/.test(location.hostname)?`<p class="card" style="border-color:var(--warn)">Bạn đang mở trong khung xem trước của Claude nên không tạo được script tự động. Hãy <b>tải file về</b> rồi mở bằng Chrome hoặc Edge.</p>`:''}
     <section class="card"><b>Bài đã mở</b><ul class="lessons">${lessons.map((l,i)=>`<li><span>${esc(l.name)} <span class="mute">${l.segs.length} câu · ${l.segs.filter(s=>s.marked||s.score<PASS).length} câu khó</span></span><button data-open="${i}">Mở</button><button data-del="${i}">Xoá</button></li>`).join('')||'<li class="mute">Chưa có bài nào.</li>'}</ul></section>
     <div class="row" style="margin-top:12px"><button data-act="backup">Sao lưu câu ôn</button><button data-act="restore">Nhập bản sao lưu</button></div>`;
   }else if(view==='lesson'){
