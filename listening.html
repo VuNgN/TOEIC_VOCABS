@@ -117,7 +117,11 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;margin:12px 0
 dt,dd{margin:0}
 /* khi nằm trong tab của sổ tay */
 body.embed{background:transparent}
-body.embed .wrap{padding:2px 16px 16px;max-width:1080px}
+body.embed{overflow:hidden}
+body.embed .wrap{padding:2px 2px 16px;max-width:1080px;--vtop:0px}
+body.embed .wrap:has(.pickbar){padding-bottom:96px}
+body.embed #toast{top:calc(var(--vtop,0px) + 12px)}
+body.embed .pickbar{position:fixed;left:2px;right:2px;bottom:calc(var(--vbot,0px) + 10px);max-width:1076px;margin:0 auto}
 body.embed header{justify-content:center;margin-bottom:14px}
 body.embed header>div{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -358,7 +362,7 @@ async function openLesson(l){
     openWith(l,await decode(f));
   }catch(e){console.error(e);toast('Không mở được bài này.');}finally{busy=false;}
 }
-function openWith(l,data){lesson=l;pcm=data;view='lesson';cur=0;onlyMarked=false;select(0,false);}
+function openWith(l,data){lesson=l;pcm=data;view='lesson';cur=0;onlyMarked=false;select(0,false);window.parent.postMessage({listenTop:true},'*');}
 async function removeLesson(l){
   if(!confirm(`Xoá bài "${l.name}"? Các câu đã lưu để ôn vẫn được giữ.`))return;
   lessons=lessons.filter(x=>x!==l);sel.delete(l.id);
@@ -498,7 +502,7 @@ let acur=0;
 const ordered=()=>LC.arrange(picked()).flatMap(g=>g.items);
 function openArrange(){
   if(!picked().length){toast('Hãy tick những file muốn xuất.');return;}
-  reset();view='arrange';acur=0;render();window.scrollTo(0,0);
+  reset();view='arrange';acur=0;render();window.scrollTo(0,0);window.parent.postMessage({listenTop:true},'*');
 }
 /* tên đề cương: lấy tên đã nhập cho các file này, chưa có thì lấy nhãn chung */
 function examName(list){
@@ -708,7 +712,11 @@ document.addEventListener('keydown',e=>{
 });
 
 if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
-window.addEventListener('message',e=>{if(e.source===window.parent&&e.data==='listen:pause')audio.pause();});
+window.addEventListener('message',e=>{if(e.source!==window.parent)return;
+  if(e.data==='listen:pause')audio.pause();
+  else if(e.data&&e.data.view){const [top,bottom]=e.data.view;document.body.style.setProperty('--vtop',top+'px');document.body.style.setProperty('--vbot',bottom+'px');}});
+/* trong tab của sổ tay: báo chiều cao để khung dài bằng nội dung */
+if(document.body.classList.contains('embed'))new ResizeObserver(()=>parent.postMessage({listenHeight:Math.ceil($('.wrap').getBoundingClientRect().height)},'*')).observe($('.wrap'),{box:'border-box'});
 (async()=>{
   try{
     lessons=(await tx('lessons','readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);

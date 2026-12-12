@@ -235,10 +235,8 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .exfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .disc{color:var(--mute);font-size:12.5px;margin-top:8px}
 .copyright{margin:18px 4px 28px;padding-top:12px;border-top:1px solid var(--line,#e5dfd2);text-align:center}
-/* tab Chữa nghe: ẩn thống kê từ vựng cho gọn */
-body.onlisten .statwrap,body.onlisten #sub{display:none}
-body.onlisten .wrap{padding-bottom:0}
-body.onlisten header.top{margin-bottom:10px}
+/* chừa sẵn chỗ cho thanh cuộn để trang không xê ngang khi đổi tab */
+html{scrollbar-gutter:stable}
 </style>
 </head>
 <body>
@@ -256,7 +254,7 @@ body.onlisten header.top{margin-bottom:10px}
     <button role="tab" data-tab="quiz" aria-selected="false">Luyện tập</button>
   </nav>
   <main id="main"></main>
-  <iframe id="listen" title="Chữa đề nghe" hidden style="border:0;display:block;width:100vw;margin-left:calc(50% - 50vw);height:600px"></iframe>
+  <iframe id="listen" title="Chữa đề nghe" hidden style="border:0;display:block;width:100%;height:600px"></iframe>
 </div>
 
 <div class="backdrop" id="bd"></div>
@@ -1176,16 +1174,24 @@ function nextExam(){S.gain=null;S.exq=null;renderExam();window.scrollTo({top:0})
 
 /* ---------- tabs & keys ---------- */
 /* Tab "Chữa nghe" là listening.html trong khung riêng: giữ nguyên bài đang chữa khi chuyển tab, không đụng phím/CSS của sổ tay. */
-/* khung chiếm hết phần còn lại của màn hình để chỉ có một thanh cuộn */
-function fitListen(){const f=$("#listen");if(!f.hidden)f.style.height=Math.max(420,window.innerHeight-f.getBoundingClientRect().top-window.scrollY)+"px"}
-window.addEventListener("resize",fitListen);
+/* Khung cao đúng bằng nội dung bên trong, cả trang cuộn như các tab khác.
+   Báo ngược lại cho khung phần nào đang nhìn thấy để thông báo và thanh xuất PDF nằm đúng trên màn hình. */
+function tellListen(){const f=$("#listen");if(f.hidden||!f.contentWindow)return;const r=f.getBoundingClientRect();
+  f.contentWindow.postMessage({view:[Math.max(0,-r.top),Math.max(0,r.bottom-window.innerHeight)]},"*")}
+window.addEventListener("scroll",tellListen,{passive:true});window.addEventListener("resize",tellListen);
+window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!==f.contentWindow||!d)return;
+  if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
+  if(d.listenTop&&!f.hidden&&f.getBoundingClientRect().top<0)f.scrollIntoView()});
+function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=8"}
+/* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
+window.addEventListener("load",()=>setTimeout(loadListen,300));
 function showListen(t){
   const f=$("#listen"),on=t==="listen";
   if(!on&&!f.hidden&&f.contentWindow)f.contentWindow.postMessage("listen:pause","*");
-  f.hidden=!on;$("#main").hidden=on;document.body.classList.toggle("onlisten",on);if(on){window.scrollTo(0,0);fitListen()}
+  f.hidden=!on;$("#main").hidden=on;
   if(on){
-    if(!f.getAttribute("src")){f.onload=()=>f.contentWindow.focus();f.src="listening.html?embed=1&v=7"}
-    else f.contentWindow.focus();
+    loadListen();tellListen();
+    f.contentWindow.focus({preventScroll:true});
   }
   return on;
 }
