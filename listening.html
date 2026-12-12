@@ -14,7 +14,7 @@
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
 button,textarea,select,input{font:inherit;color:inherit}
-input#who{padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);min-width:0}
+input#who,input#exam{padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);min-width:0}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:9px}
 button:hover{border-color:var(--acc)}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
@@ -110,7 +110,7 @@ body.embed header>div{display:none}
 <div id="report"></div>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
 <input type="file" id="restore" accept=".json" hidden>
-<script src="listening-core.js?v=5"></script>
+<script src="listening-core.js?v=6"></script>
 <script>
 (function(){
 'use strict';
@@ -415,7 +415,7 @@ function reportHTML(title,groups,r,who){
     return `<div class="file"><h3>${esc(l.name)}</h3>${x.items.map(articleHTML).join('')||'<p>Chưa chép hay đánh dấu đoạn nào.</p>'}</div>`;};
   return `<h1>Bài chữa nghe TOEIC</h1>
     <table><tr><th>Học viên</th><td>${esc(who)}</td><th>Ngày xuất</th><td>${new Date().toLocaleDateString('vi-VN')}</td></tr>
-    <tr><th>Nội dung</th><td colspan="3">${esc(title)}</td></tr>
+    <tr><th>Đề cương</th><td colspan="3">${esc(title)}</td></tr>
     <tr><th>Số đoạn đã chép</th><td>${r.attempted}</td><th>Đúng trung bình (lần đầu)</th><td>${r.average===null?'—':pct(r.average)}</td></tr></table>
     <div class="legend">Chú thích: <span class="w miss">từ bị bỏ sót</span> <span class="w wrong">từ đúng <s>từ em nghe nhầm</s></span> <span class="w extra">từ thừa</span>. “(máy)” là script do máy tạo, chưa được kiểm tra, cô xem giúp em.</div>
     ${groups.map(g=>`<h2>${PARTS[g.part]} <small>${g.items.length} file</small></h2>${g.items.map(file).join('')}`).join('')}`;
@@ -427,6 +427,14 @@ function openArrange(){
   if(!picked().length){toast('Hãy tick những file muốn xuất.');return;}
   reset();view='arrange';acur=0;render();window.scrollTo(0,0);
 }
+/* tên đề cương: lấy tên đã nhập cho các file này, chưa có thì lấy nhãn chung */
+function examName(list){
+  const same=v=>v.length&&v.every(x=>x===v[0])?v[0]:'';
+  const typed=list.map(l=>l.exam).filter(x=>x!==undefined);
+  return typed.length?same(typed):same(list.map(tagOf));
+}
+/* để trống thì xoá, lần sau lại lấy theo nhãn */
+async function setExam(name){for(const l of picked()){if(name.trim())l.exam=name.trim();else delete l.exam;await saveLesson(l);}}
 function arrangeHTML(){
   const groups=LC.arrange(picked()),list=groups.flatMap(g=>g.items);
   acur=Math.max(0,Math.min(acur,list.length-1));
@@ -436,6 +444,7 @@ function arrangeHTML(){
     <span class="row"><button data-move="-1" data-i="${i}" aria-label="Lên">↑</button><button data-move="1" data-i="${i}" aria-label="Xuống">↓</button><button data-hear="${i}">▶</button><button data-ren="${lessons.indexOf(l)}">Đổi tên</button><button data-drop="${i}">Bỏ</button></span></li>`;};
   return `<div class="row chips"><button data-go="home">← Danh sách file</button><b style="flex:1">Xếp part trước khi xuất</b>
       <input id="who" placeholder="Họ tên của bạn" aria-label="Họ tên ghi trên bản PDF" value="${esc(student())}"><button class="pri" data-act="print">Xuất PDF <kbd>p</kbd></button></div>
+    <label class="row chips"><b>Tên đề cương</b><input id="exam" style="flex:1" placeholder="Ví dụ: ETS 2023 - Test 1" value="${esc(examName(list))}"></label>
     <p class="mute">Bấm 1-4 để xếp part cho file đang tô. <kbd>j</kbd>/<kbd>k</kbd> chọn file, <kbd>J</kbd>/<kbd>K</kbd> đổi thứ tự, <kbd>r</kbd> nghe, <kbd>c</kbd> đổi tên.</p>
     ${groups.map(g=>`<section class="card group"><div class="row"><b style="flex:1">${PARTS[g.part]}</b><span class="mute">${g.items.length} file</span>
       ${g.part?'':`<span class="mute">Xếp tất cả vào Part</span>${[1,2,3,4].map(n=>`<button data-all-part="${n}">${n}</button>`).join('')}`}</div>
@@ -474,7 +483,8 @@ function exportPDF(){
   const r=LC.examReport(list);
   if(!r.count){toast('Các file đã chọn chưa có đoạn nào được chấm hoặc đánh dấu ★.');return;}
   const who=($('#who')?$('#who').value:student()).trim();
-  const tags=[...new Set(list.map(tagOf))],title=tags.length===1&&tags[0]?tags[0]:`Tổng hợp ${list.length} file`;
+  const typed=$('#exam')?$('#exam').value.trim():examName(list),title=typed||`Tổng hợp ${list.length} file`;
+  if($('#exam'))setExam(typed);
   $('#report').innerHTML=reportHTML(title,LC.arrange(list),r,who);
   const old=document.title;
   document.title=['Chua nghe',who,title.replace(/[\\/:]/g,'-'),new Date().toLocaleDateString('vi-VN').replace(/\//g,'-')].filter(Boolean).join(' - ');
@@ -576,6 +586,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{if(e.target.closest('#drop')){e.preventDefault();$('#file').click();}});
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
+  if(t.id==='exam'){setExam(t.value);return;}
   const list=d.tick!==undefined?[lessons[+d.tick]]:d.day?shown().filter(l=>LC.groupByDay([l])[0].key===d.day):d.all!==undefined?shown():null;
   if(!list)return;
   list.forEach(l=>t.checked?sel.add(l.id):sel.delete(l.id));
