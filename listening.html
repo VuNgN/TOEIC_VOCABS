@@ -507,7 +507,7 @@ function articleHTML(i){
   return `<article>
     <h4>Đoạn ${i.no} <small>tại ${fmt(i.start)} trong file nghe${i.marked?' · ★ em thấy khó nghe':''}</small><b>${i.first?pct(i.first.score):'chưa chép'}</b></h4>
     ${i.typed!==undefined?`<p><label>Em nghe được</label><span>${esc(i.typed)||'<i>(không nghe ra)</i>'}</span></p>`:''}
-    <p><label>Script${i.machine?' (máy)':''}</label><span>${i.first?diffHTML(i.first):esc(i.text)||'<i>(chưa có script)</i>'}</span></p>
+    <p><label>Script</label><span>${i.first?diffHTML(i.first):esc(i.text)||'<i>(chưa có script)</i>'}</span></p>
     ${i.first&&i.latest!==null&&Math.round(i.latest*100)!==Math.round(i.first.score*100)?`<p><label>Sau khi ôn</label><span>${pct(i.latest)}</span></p>`:''}
     <p class="teacher"><label>Cô chữa</label><span></span></p>
   </article>`;
@@ -520,7 +520,7 @@ function reportHTML(title,groups,r,who){
     <table><tr><th>Học viên</th><td>${esc(who)}</td><th>Ngày xuất</th><td>${new Date().toLocaleDateString('vi-VN')}</td></tr>
     <tr><th>Đề cương</th><td colspan="3">${esc(title)}</td></tr>
     <tr><th>Số đoạn đã chép</th><td>${r.attempted}</td><th>Đúng trung bình (lần đầu)</th><td>${r.average===null?'—':pct(r.average)}</td></tr></table>
-    <div class="legend">Chú thích: <span class="w miss">từ bị bỏ sót</span> <span class="w wrong">từ đúng <s>từ em nghe nhầm</s></span> <span class="w extra">từ thừa</span>. “(máy)” là script do máy tạo, chưa được kiểm tra, cô xem giúp em.</div>
+    <div class="legend">Chú thích: <span class="w miss">từ bị bỏ sót</span> <span class="w wrong">từ đúng <s>từ em nghe nhầm</s></span> <span class="w extra">từ thừa</span>.</div>
     ${groups.map(g=>`<h2>${PARTS[g.part]} <small>${g.items.length} file</small></h2>${g.items.map(file).join('')}`).join('')}`;
 }
 /* ---------- màn hình xếp part ---------- */

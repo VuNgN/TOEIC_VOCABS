@@ -1182,7 +1182,7 @@ window.addEventListener("scroll",tellListen,{passive:true});window.addEventListe
 window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!==f.contentWindow||!d)return;
   if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
   if(d.listenTop&&!f.hidden&&f.getBoundingClientRect().top<0)f.scrollIntoView()});
-function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=9"}
+function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=10"}
 /* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
 window.addEventListener("load",()=>setTimeout(loadListen,300));
 function showListen(t){
