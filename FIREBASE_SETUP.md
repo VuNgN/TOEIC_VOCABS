@@ -32,9 +32,13 @@ Các giá trị này **không phải bí mật** — Firebase thiết kế để
 |---|---|
 | `leaderboard/<uid>` | `n` biệt danh, `xp` tổng, `lv` cấp, `st` streak hiện tại, `bs` streak dài nhất, `t` thời điểm cập nhật |
 | `weekly/<số tuần>/<uid>` | `n`, `xp` XP tuần (tuần bắt đầu thứ Hai) |
+| `backups/<uid>` | `c` mã sao lưu **đã mã hoá bằng mật khẩu của bạn** (cùng định dạng nút Sao lưu), `t` thời điểm — chỉ chủ tài khoản đọc/ghi được |
 
 Không có từ vựng, đáp án hay email nào được đưa lên bảng; email chỉ nằm trong Firebase Authentication.
 Muốn xoá dữ liệu của mình: xoá nút `leaderboard/<uid>` trong Console.
+
+## Sao lưu đám mây
+Trong hộp **Sao lưu / khôi phục** (tab Danh sách) có thêm hai nút ☁️: nhập mật khẩu, bấm *Sao lưu lên đám mây* hoặc *Khôi phục từ đám mây*. Cần đăng nhập ở tab Xếp hạng trước. Mỗi tài khoản giữ 1 bản (lần sau ghi đè). Mất mật khẩu thì không giải mã được. Nếu bạn cập nhật từ bản cũ, hãy dán lại `database.rules.json` mới (có thêm nhánh `backups`) rồi Publish.
 
 ## Giới hạn
 - Điểm tính trên trình duyệt nên **không thể chống gian lận tuyệt đối**; Rules chỉ chặn các kiểu rõ ràng (giảm điểm, tăng vọt, ghi hộ người khác).

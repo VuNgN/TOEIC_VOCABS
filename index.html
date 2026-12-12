@@ -552,6 +552,32 @@ function applySnapshot(j){
   S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};S.srs=j.srs||{};
   if(j.srsDay)S.srsDay=j.srsDay;if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);if(j.game)S.game=Object.assign({xp:0,streak:0,best:0,last:0,dayD:0,dayN:0,freeze:0},j.game);save();
 }
+const fbRace=p=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:"TIMEOUT"}),10000))]);
+function cloudBackupUi(d){
+  const info=$("#cinfo"),base=info.textContent,fmt=t=>new Date(t).toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  const ready=()=>{if(FB.m&&FB.user)return true;toast(FB.m?"Hãy đăng nhập ở tab Xếp hạng trước":"Firebase chưa sẵn sàng");return false};
+  const busy=on=>{["cup","cdown"].forEach(i=>{const e=$("#"+i);if(e)e.disabled=on})};
+  const path=()=>`backups/${FB.user.uid}`;
+  if(FB.m&&FB.user)fbRace(FB.m.get(FB.m.ref(FB.db,path()+"/t"))).then(sn=>{info.textContent=(sn.exists()?`Bản sao lưu đám mây gần nhất: ${fmt(sn.val())}. `:"Chưa có bản sao lưu đám mây. ")+base}).catch(()=>{});
+  else info.textContent=(FB.m?"Hãy đăng nhập ở tab Xếp hạng để dùng sao lưu đám mây. ":"")+base;
+  $("#cup").onclick=async()=>{
+    if(!ready())return;const pw=$("#bpw").value;if(pw.length<6){toast("Mật khẩu cần ít nhất 6 ký tự");return}
+    busy(true);info.textContent="Đang mã hoá và tải lên…";
+    try{const c=await sealBackup(snapshot(),pw);await fbRace(FB.m.update(FB.m.ref(FB.db),{[path()]:{c,t:FB.m.serverTimestamp()}}));info.textContent=`✅ Đã sao lưu lên đám mây lúc ${fmt(Date.now())} (${c.length} ký tự).`;toast("Đã sao lưu lên đám mây")}
+    catch(e){info.textContent="⚠ "+(e.message==="nocrypto"?"Trình duyệt không hỗ trợ mã hoá ở địa chỉ này (cần https).":fbMsg(e,"backup"))}
+    busy(false);
+  };
+  $("#cdown").onclick=async()=>{
+    if(!ready())return;const pw=$("#bpw").value;if(!pw){toast("Nhập mật khẩu đã dùng khi sao lưu");return}
+    busy(true);info.textContent="Đang tải bản sao lưu…";
+    try{
+      const sn=await fbRace(FB.m.get(FB.m.ref(FB.db,path())));if(!sn.exists()){info.textContent="Chưa có bản sao lưu đám mây nào cho tài khoản này.";busy(false);return}
+      const v=sn.val(),j=await openBackupNew(String(v.c).replace(/\s+/g,""),pw);
+      if(!confirm(`Khôi phục bản sao lưu lúc ${fmt(v.t)}?\nTiến độ hiện tại trên máy này sẽ bị thay thế.`)){info.textContent="Đã huỷ khôi phục.";busy(false);return}
+      applySnapshot(j);d.classList.remove("open");toast("Đã khôi phục từ đám mây");setTab(S.tab);renderHead();
+    }catch(e){info.textContent="⚠ "+(e.message==="pw"?"Sai mật khẩu hoặc bản sao lưu bị hỏng.":fbMsg(e,"backup"));busy(false)}
+  };
+}
 function backupDlg(){
   const d=$("#dlg"),b=$("#dlgbox");
   b.innerHTML=`<b>Sao lưu / khôi phục tiến độ</b>
@@ -559,8 +585,12 @@ function backupDlg(){
     <input id="bpw" type="password" autocomplete="off" placeholder="Mật khẩu (tối thiểu 6 ký tự)" style="padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);width:100%">
     <textarea id="dta" placeholder="Bấm “Tạo mã sao lưu”, hoặc dán mã sao lưu cũ vào đây rồi bấm “Khôi phục”"></textarea>
     <div class="hint" id="binfo" style="margin:0"></div>
-    <div class="row2"><button class="btn pri" id="bmake">Tạo mã sao lưu</button><button class="btn" id="dcopy">Sao chép</button><button class="btn" id="drestore">Khôi phục từ mã đã dán</button><button class="btn" id="dclose">Đóng</button></div>`;
+    <div class="row2"><button class="btn pri" id="bmake">Tạo mã sao lưu</button><button class="btn" id="dcopy">Sao chép</button><button class="btn" id="drestore">Khôi phục từ mã đã dán</button><button class="btn" id="dclose">Đóng</button></div>
+    ${FB.cfg?`<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px"><b style="font-size:13.5px">☁️ Sao lưu đám mây (Firebase)</b>
+      <div class="hint" id="cinfo" style="margin:0">Dùng cùng mật khẩu ở trên; Firebase chỉ lưu bản đã mã hoá, không ai đọc được nếu không có mật khẩu.</div>
+      <div class="row2"><button class="btn" id="cup">☁️ Sao lưu lên đám mây</button><button class="btn" id="cdown">Khôi phục từ đám mây</button></div></div>`:""}`;
   d.classList.add("open");
+  if(FB.cfg)cloudBackupUi(d);
   const busy=(on,t)=>{["bmake","drestore"].forEach(i=>$("#"+i).disabled=on);$("#binfo").textContent=t||""};
   $("#dclose").onclick=()=>d.classList.remove("open");
   $("#dcopy").onclick=async()=>{const v=$("#dta").value;if(!v)return;try{await navigator.clipboard.writeText(v);toast("Đã sao chép")}catch(e){$("#dta").select();toast("Hãy nhấn Ctrl/Cmd+C")}};
@@ -709,7 +739,7 @@ function renderStats(){
 /* ---------- TAB XẾP HẠNG (Firebase Auth + Realtime Database) ---------- */
 const FB={cfg:window.FIREBASE_CONFIG||null,m:null,db:null,auth:null,user:null,nick:null,authReady:false,loading:false,err:"",syncErr:"",synced:0,mode:"xp",list:[],unsub:null,busy:false,msg:""};
 const FBERR={"auth/invalid-credential":"Email hoặc mật khẩu không đúng.","auth/wrong-password":"Mật khẩu không đúng.","auth/user-not-found":"Không có tài khoản với email này.","auth/email-already-in-use":"Email này đã có tài khoản — hãy đăng nhập.","auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.","auth/invalid-email":"Email không hợp lệ.","auth/missing-password":"Hãy nhập mật khẩu.","auth/popup-closed-by-user":"Bạn đã đóng cửa sổ đăng nhập.","auth/cancelled-popup-request":"Bạn đã đóng cửa sổ đăng nhập.","auth/popup-blocked":"Trình duyệt chặn cửa sổ đăng nhập — hãy cho phép popup hoặc dùng email/mật khẩu.","auth/operation-not-supported-in-this-environment":"Môi trường này không hỗ trợ đăng nhập Google — hãy dùng email/mật khẩu.","auth/operation-not-allowed":"Phương thức đăng nhập này chưa được bật trong Firebase Console.","auth/unauthorized-domain":"Tên miền này chưa nằm trong Authorized domains của Firebase.","auth/network-request-failed":"Lỗi mạng, thử lại sau.","auth/too-many-requests":"Thử quá nhiều lần, hãy đợi một lúc.","TIMEOUT":"Không nhận được phản hồi từ Realtime Database sau 10 giây. Thường do databaseURL sai khu vực (hãy thêm databaseURL vào firebase-config.js) hoặc chưa tạo database.","PERMISSION_DENIED":"Bị từ chối bởi Rules (điểm cục bộ có thể thấp hơn hoặc tăng quá nhanh so với điểm đã lên bảng)."};
-const fbMsg=(e,ctx)=>{const c=String((e&&e.code)||"").toUpperCase(),pd=c==="PERMISSION_DENIED"||c==="DATABASE/PERMISSION-DENIED"||(e&&e.message||"").includes("PERMISSION_DENIED");if(pd)return ctx==="read"?"Realtime Database từ chối truy cập — hãy dán Rules từ database.rules.json vào tab Rules rồi Publish.":FBERR.PERMISSION_DENIED;return FBERR[e&&e.code]||FBERR[c]||(e&&e.message)||String(e)};
+const fbMsg=(e,ctx)=>{const c=String((e&&e.code)||"").toUpperCase(),pd=c==="PERMISSION_DENIED"||c==="DATABASE/PERMISSION-DENIED"||(e&&e.message||"").includes("PERMISSION_DENIED");if(pd)return ctx==="backup"?"Rules chưa cho phép nhánh backups — hãy dán lại database.rules.json mới nhất vào tab Rules rồi Publish.":ctx==="read"?"Realtime Database từ chối truy cập — hãy dán Rules từ database.rules.json vào tab Rules rồi Publish.":FBERR.PERMISSION_DENIED;return FBERR[e&&e.code]||FBERR[c]||(e&&e.message)||String(e)};
 function fbInit(){if(FB.m||!FB.cfg)return Promise.resolve();return FB.p||(FB.p=fbLoad().finally(()=>{FB.p=null}))}
 async function fbLoad(){
   FB.loading=true;FB.err="";
