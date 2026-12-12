@@ -46,6 +46,10 @@ textarea{width:100%;min-height:92px;margin:12px 0 8px;padding:10px 12px;border:1
 #toast:empty{display:none}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px}
 dt,dd{margin:0}
+/* khi nằm trong tab của sổ tay */
+body.embed{background:transparent}
+body.embed .wrap{padding:0;max-width:none}
+body.embed header>div{display:none}
 </style>
 </head>
 <body>
@@ -412,6 +416,8 @@ document.addEventListener('keydown',e=>{
   if(k[e.key]){e.preventDefault();k[e.key]();}
 });
 
+if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
+window.addEventListener('message',e=>{if(e.source===window.parent&&e.data==='listen:pause')audio.pause();});
 (async()=>{
   try{
     lessons=(await tx('lessons','readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);

@@ -239,7 +239,6 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
     <div>
       <h1>TOEIC Reading · Sổ tay từ vựng</h1>
       <div class="sub" id="sub"></div>
-      <a href="listening.html" style="color:var(--acc);font-size:13px">Chữa đề nghe →</a>
     </div>
     <div class="statwrap"><div class="stats" id="stats"></div><div class="stats" id="gstats"></div></div>
   </header>
@@ -249,6 +248,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
     <button role="tab" data-tab="quiz" aria-selected="false">Luyện tập</button>
   </nav>
   <main id="main"></main>
+  <iframe id="listen" title="Chữa đề nghe" hidden style="width:100%;height:max(600px,calc(100vh - 40px));border:0;display:block"></iframe>
 </div>
 
 <div class="backdrop" id="bd"></div>
@@ -1167,14 +1167,26 @@ function submitExam(){
 function nextExam(){S.gain=null;S.exq=null;renderExam();window.scrollTo({top:0})}
 
 /* ---------- tabs & keys ---------- */
+/* Tab "Chữa nghe" là listening.html trong khung riêng: giữ nguyên bài đang chữa khi chuyển tab, không đụng phím/CSS của sổ tay. */
+function showListen(t){
+  const f=$("#listen"),on=t==="listen";
+  if(!on&&!f.hidden&&f.contentWindow)f.contentWindow.postMessage("listen:pause","*");
+  f.hidden=!on;$("#main").hidden=on;
+  if(on){
+    if(!f.getAttribute("src")){f.onload=()=>f.contentWindow.focus();f.src="listening.html?embed=1"}
+    else f.contentWindow.focus();
+  }
+  return on;
+}
 function setTab(t){
   S.tab=t;closeDetail();if(t!=="rank")fbUnsub();
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
   renderHead();
+  if(showListen(t))return;
   if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="stats")renderStats();else if(t==="rank")renderRank();else renderQuiz();
 }
 if(BANK.length){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="exam";b.setAttribute("aria-selected","false");b.textContent="Luyện đề";$("#tabs").appendChild(b)}
-for(const[k,l]of[["stats","Thống kê"],["rank","Xếp hạng"]]){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab=k;b.setAttribute("aria-selected","false");b.textContent=l;$("#tabs").appendChild(b)}
+for(const[k,l]of[["listen","Chữa nghe"],["stats","Thống kê"],["rank","Xếp hạng"]]){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab=k;b.setAttribute("aria-selected","false");b.textContent=l;$("#tabs").appendChild(b)}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
