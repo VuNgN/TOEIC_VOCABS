@@ -590,10 +590,13 @@ function exportPDF(){
   const typed=$('#exam')?$('#exam').value.trim():examName(list),title=typed||`Tổng hợp ${list.length} file`;
   if($('#exam'))setExam(typed);
   $('#report').innerHTML=reportHTML(title,LC.arrange(list),r,who);
-  const old=document.title;
-  document.title=['Chua nghe',who,title.replace(/[\\/:]/g,'-'),new Date().toLocaleDateString('vi-VN').replace(/\//g,'-')].filter(Boolean).join(' - ');
+  /* tên file mặc định = tên đề cương; khi nằm trong tab, trình duyệt lấy tiêu đề của trang ngoài */
+  const name=title.replace(/[\\/:*?"<>|]/g,'-'),docs=[document];
+  try{if(window.parent!==window)docs.push(window.parent.document);}catch(e){}
+  const old=docs.map(d=>d.title);
+  docs.forEach(d=>d.title=name);
   document.body.classList.add('printing');
-  window.addEventListener('afterprint',()=>{document.title=old;document.body.classList.remove('printing');},{once:true});
+  window.addEventListener('afterprint',()=>{docs.forEach((d,i)=>d.title=old[i]);document.body.classList.remove('printing');},{once:true});
   window.print();
 }
 /* từ màn hình chữa bài: về danh sách, tick sẵn file đang mở */
