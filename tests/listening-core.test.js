@@ -62,3 +62,20 @@ test('báo cáo: chỉ lấy câu đã chép hoặc đánh dấu, chấm theo l�
   assert.deepEqual([r.attempted,r.marked,r.average],[2,1,0.75]);
 });
 test('báo cáo rỗng',()=>{assert.deepEqual(C.reportData([{start:0,end:1}]),{items:[],attempted:0,marked:0,average:null});});
+test('gom file theo đề, part xếp theo số, đề mới nhất lên trước',()=>{
+  const g=C.groupLessons([
+    {id:'a',name:'part10.mp3',de:'x',deName:'Đề 1',created:1},
+    {id:'b',name:'lẻ.mp3',created:5},
+    {id:'c',name:'part2.mp3',de:'x',deName:'Đề 1',created:2},
+  ]);
+  assert.deepEqual(g.map(x=>[x.key,x.name,x.parts.map(p=>p.id).join('')]),[['b','lẻ.mp3','b'],['x','Đề 1','ca']]);
+});
+test('báo cáo cả đề cộng dồn các part',()=>{
+  const r=C.examReport([
+    {name:'p1',segs:[{start:0,end:1,text:'a b',first:'a b',score:1}]},
+    {name:'p2',segs:[{start:0,end:1,text:'c d',first:'c',score:.5},{start:1,end:2,text:'e',marked:true}]},
+    {name:'p3',segs:[{start:0,end:1}]},
+  ]);
+  assert.deepEqual([r.attempted,r.marked,r.average,r.count],[2,1,0.75,3]);
+  assert.deepEqual(r.parts.map(p=>[p.name,p.items.length]),[['p1',1],['p2',2],['p3',0]]);
+});

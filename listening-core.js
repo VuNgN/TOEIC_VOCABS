@@ -101,6 +101,22 @@ function reportData(segs){
   return {items,attempted:done.length,marked:items.filter(i=>i.marked).length,
     average:done.length?done.reduce((a,i)=>a+i.first.score,0)/done.length:null};
 }
-const api={tokenize,diffWords,segment,splitPoint,schedule,encodeWav,reportData};
+/* Một đề có thể gồm nhiều file (mỗi part một file). File lẻ là một đề riêng. */
+function groupLessons(lessons){
+  const map=new Map();
+  lessons.forEach(l=>{const key=l.de||l.id;
+    if(!map.has(key))map.set(key,{key,name:l.deName||l.name,created:0,parts:[]});
+    const g=map.get(key);g.parts.push(l);g.created=Math.max(g.created,l.created);});
+  const groups=[...map.values()];
+  groups.forEach(g=>g.parts.sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true})));
+  return groups.sort((a,b)=>b.created-a.created);
+}
+function examReport(lessons){
+  const parts=lessons.map(l=>Object.assign({name:l.name},reportData(l.segs)));
+  const all=parts.flatMap(p=>p.items),done=all.filter(i=>i.first);
+  return {parts,count:all.length,attempted:done.length,marked:all.filter(i=>i.marked).length,
+    average:done.length?done.reduce((a,i)=>a+i.first.score,0)/done.length:null};
+}
+const api={groupLessons,examReport,tokenize,diffWords,segment,splitPoint,schedule,encodeWav,reportData};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LC=api;
 })(this);

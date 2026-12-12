@@ -32,6 +32,8 @@ nav{display:flex;gap:6px;flex-wrap:wrap}
 .drop{display:block;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:34px 16px;cursor:pointer;margin-bottom:14px}
 .drop.over,.drop:hover{border-color:var(--acc);background:var(--acc-soft)}
 ul{list-style:none;margin:0;padding:0}
+.group{margin-bottom:12px}
+.group .lessons{margin-top:8px}
 .lessons li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .lessons li span{flex:1;min-width:0;overflow-wrap:anywhere}
 .cols{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:start}
@@ -66,6 +68,8 @@ body.embed header>div{display:none}
   #report table{width:100%;border-collapse:collapse;font-size:10.5pt}
   #report th,#report td{border:1px solid #bbb;padding:4px 8px;text-align:left}
   #report th{background:#f0f0f0;width:1%;white-space:nowrap}
+  #report h2{font-size:13pt;margin:14px 0 6px;border-bottom:2px solid #333;break-after:avoid}
+  #report h2 small{font-weight:400;font-size:9.5pt;color:#555}
   #report .legend{margin:8px 0 12px;font-size:9.5pt}
   #report article{border:1px solid #bbb;border-radius:6px;padding:8px 10px;margin-bottom:8px;break-inside:avoid}
   #report h3{display:flex;gap:8px;align-items:baseline;margin:0 0 4px;font-size:12pt}
@@ -94,9 +98,9 @@ body.embed header>div{display:none}
 </div>
 <div id="toast" role="status"></div>
 <div id="report"></div>
-<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" hidden>
+<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
 <input type="file" id="restore" accept=".json" hidden>
-<script src="listening-core.js"></script>
+<script src="listening-core.js?v=3"></script>
 <script>
 (function(){
 'use strict';
@@ -205,16 +209,57 @@ async function decode(blob){
   for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)out[i]+=d[i]/buf.numberOfChannels;}
   return out;
 }
-async function addFile(f){
-  if(!f||busy)return;busy=true;toast('Đang đọc và cắt câu…');
+async function readFile(f,de,deName){
+  let data;try{data=await decode(f);}catch(e){return `Không đọc được "${f.name}". Hãy dùng MP3, M4A hoặc WAV.`;}
+  const segs=LC.segment(data,RATE);
+  if(!segs.length)return `"${f.name}" không có đoạn nào nghe được.`;
+  const l={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name,created:Date.now(),de,deName,segs};
+  try{await tx('files','readwrite',s=>s.put(f,l.id));await tx('lessons','readwrite',s=>s.put(l));}catch(e){fail(e);}
+  lessons.unshift(l);return {l,data};
+}
+/* Các file chọn cùng lúc thuộc một đề; "into" là đề đang có để thêm vào. */
+async function addFiles(list,into){
+  const files=[...list].sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}));
+  if(!files.length||busy)return;busy=true;toast('Đang đọc và cắt câu…');
   try{
-    let data;try{data=await decode(f);}catch(e){toast('Không đọc được file này. Hãy dùng MP3, M4A hoặc WAV.');return;}
-    const segs=LC.segment(data,RATE);
-    if(!segs.length){toast('File này không có đoạn nào nghe được.');return;}
-    const l={id:Date.now().toString(36),name:f.name,created:Date.now(),segs};
-    try{await tx('files','readwrite',s=>s.put(f,l.id));await tx('lessons','readwrite',s=>s.put(l));}catch(e){fail(e);}
-    lessons.unshift(l);openWith(l,data);toast(`Đã cắt thành ${segs.length} câu.`);
+    const de=into?into.key:'de'+Date.now().toString(36),deName=into?into.name:'Đề ngày '+new Date().toLocaleDateString('vi-VN');
+    if(into)for(const l of into.parts){l.de=de;l.deName=deName;await saveLesson(l);}
+    let first=null,n=0;const errors=[];
+    for(const f of files){
+      const r=await readFile(f,de,deName);
+      if(typeof r==='string')errors.push(r);else{n++;first=first||r;}
+    }
+    if(!first){toast(errors[0]);return;}
+    if(into){view='home';render();}else openWith(first.l,first.data);
+    toast(errors.length?errors.join(' '):`Đã thêm ${n} file vào "${deName}".`);
   }finally{busy=false;}
+}
+const groups=()=>LC.groupLessons(lessons);
+const groupOf=l=>groups().find(g=>g.parts.includes(l));
+async function mergeTicked(){
+  const ticked=[...document.querySelectorAll('[data-tick]:checked')].map(c=>lessons[+c.dataset.tick]);
+  if(ticked.length<2){toast('Hãy tick ít nhất 2 file của cùng một đề.');return;}
+  /* giữ tên của đề lớn nhất trong số được tick */
+  const named=ticked.map(groupOf).filter(g=>g.parts[0].deName).sort((a,b)=>b.parts.length-a.parts.length).map(g=>g.parts[0])[0],de=named?named.de:'de'+Date.now().toString(36),deName=named?named.deName:'Đề ngày '+new Date().toLocaleDateString('vi-VN');
+  for(const l of ticked){l.de=de;l.deName=deName;await saveLesson(l);}
+  render();
+}
+async function renameGroup(g){
+  const name=(prompt('Tên đề (hiện trên bản PDF):',g.name)||'').trim();
+  if(!name)return;
+  for(const l of g.parts){l.de=g.key;l.deName=name;await saveLesson(l);}
+  render();
+}
+function homeHTML(){
+  const list=groups().map((g,gi)=>`<section class="card group">
+    <div class="row"><b style="flex:1">${esc(g.name)}</b>
+      <button data-rename="${gi}">Đổi tên</button><button data-addto="${gi}">+ Thêm file</button><button class="pri" data-pdf="${gi}">Xuất PDF cả đề</button></div>
+    <ul class="lessons">${g.parts.map(l=>{const i=lessons.indexOf(l);return `<li><input type="checkbox" data-tick="${i}" aria-label="Chọn ${esc(l.name)}"><span>${esc(l.name)} <span class="mute">${l.segs.length} câu · ${l.segs.filter(s=>s.marked||s.score<PASS).length} câu khó</span></span><button data-open="${i}">Mở</button><button data-del="${i}">Xoá</button></li>`;}).join('')}</ul>
+  </section>`).join('');
+  return `<label class="drop" id="drop" tabindex="0"><b>Thả file MP3 của một đề vào đây</b> hoặc bấm để chọn<div class="mute">Chọn cả 4 part cùng lúc thì chúng thành một đề. File chỉ nằm trên máy này.</div></label>
+    ${/claudeusercontent/.test(location.hostname)?`<p class="card" style="border-color:var(--warn)">Bạn đang mở trong khung xem trước của Claude nên không tạo được script tự động. Hãy <b>tải file về</b> rồi mở bằng Chrome hoặc Edge.</p>`:''}
+    ${list||'<p class="mute">Chưa có đề nào.</p>'}
+    <div class="row" style="margin-top:12px">${lessons.length>1?'<button data-act="mergede">Gộp file đã tick thành một đề</button>':''}<button data-act="backup">Sao lưu câu ôn</button><button data-act="restore">Nhập bản sao lưu</button></div>`;
 }
 async function openLesson(l){
   if(busy)return;busy=true;
@@ -339,29 +384,32 @@ async function restore(f){
 /* ---------- bản PDF gửi cô (in ra PDF bằng trình duyệt) ---------- */
 function student(){try{return localStorage.getItem('toeic-listening-name')||'';}catch(e){return '';}}
 const pct=x=>Math.round(x*100)+'%';
-function reportHTML(l,who){
-  const r=LC.reportData(l.segs);
-  const cards=r.items.map(i=>`<article>
+function articleHTML(i){
+  return `<article>
     <h3>Câu ${i.no} <small>tại ${fmt(i.start)} trong file nghe${i.marked?' · ★ em thấy khó nghe':''}</small><b>${i.first?pct(i.first.score):'chưa chép'}</b></h3>
     ${i.typed!==undefined?`<p><label>Em nghe được</label><span>${esc(i.typed)||'<i>(không nghe ra)</i>'}</span></p>`:''}
     <p><label>Script${i.machine?' (máy)':''}</label><span>${i.first?diffHTML(i.first):esc(i.text)||'<i>(chưa có script)</i>'}</span></p>
     ${i.first&&i.latest!==null&&Math.round(i.latest*100)!==Math.round(i.first.score*100)?`<p><label>Sau khi ôn</label><span>${pct(i.latest)}</span></p>`:''}
     <p class="teacher"><label>Cô chữa</label><span></span></p>
-  </article>`).join('');
+  </article>`;
+}
+function reportHTML(g,r,who){
   return `<h1>Bài chữa nghe TOEIC</h1>
     <table><tr><th>Học viên</th><td>${esc(who)}</td><th>Ngày xuất</th><td>${new Date().toLocaleDateString('vi-VN')}</td></tr>
-    <tr><th>File nghe</th><td colspan="3">${esc(l.name)}</td></tr>
+    <tr><th>Đề</th><td colspan="3">${esc(g.name)}</td></tr>
     <tr><th>Số câu đã chép</th><td>${r.attempted}</td><th>Đúng trung bình (lần đầu)</th><td>${r.average===null?'—':pct(r.average)}</td></tr></table>
     <div class="legend">Chú thích: <span class="w miss">từ bị bỏ sót</span> <span class="w wrong">từ đúng <s>từ em nghe nhầm</s></span> <span class="w extra">từ thừa</span>. “(máy)” là script do máy tạo, chưa được kiểm tra, cô xem giúp em.</div>
-    ${cards}`;
+    ${r.parts.map(p=>`<h2>${esc(p.name)} <small>${p.items.length} câu</small></h2>${p.items.map(articleHTML).join('')||'<p>Không có câu nào cần chữa.</p>'}`).join('')}`;
 }
-function exportPDF(){
-  if(view!=='lesson')return;
-  if(!LC.reportData(lesson.segs).items.length){toast('Chưa có câu nào để xuất. Hãy chấm hoặc đánh dấu ★ ít nhất một câu.');return;}
-  const who=$('#who').value.trim();
-  $('#report').innerHTML=reportHTML(lesson,who);
+function exportPDF(g){
+  g=g||(view==='lesson'&&groupOf(lesson));
+  if(!g)return;
+  const r=LC.examReport(g.parts);
+  if(!r.count){toast('Chưa có câu nào để xuất. Hãy chấm hoặc đánh dấu ★ ít nhất một câu.');return;}
+  const who=($('#who')?$('#who').value:student()).trim();
+  $('#report').innerHTML=reportHTML(g,r,who);
   const old=document.title;
-  document.title=['Chua nghe',who,lesson.name.replace(/\.[^.]+$/,'')].filter(Boolean).join(' - ');
+  document.title=['Chua nghe',who,g.name.replace(/\.(mp3|m4a|wav)$/i,'').replace(/[\\/:]/g,'-')].filter(Boolean).join(' - ');
   document.body.classList.add('printing');
   window.addEventListener('afterprint',()=>{document.title=old;document.body.classList.remove('printing');},{once:true});
   window.print();
@@ -409,13 +457,11 @@ const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function render(){
   badge();
   if(view==='home'){
-    main.innerHTML=`<label class="drop" id="drop" tabindex="0"><b>Thả file MP3 vào đây</b> hoặc bấm để chọn<div class="mute">File chỉ nằm trên máy này, không gửi đi đâu.</div></label>
-    ${/claudeusercontent/.test(location.hostname)?`<p class="card" style="border-color:var(--warn)">Bạn đang mở trong khung xem trước của Claude nên không tạo được script tự động. Hãy <b>tải file về</b> rồi mở bằng Chrome hoặc Edge.</p>`:''}
-    <section class="card"><b>Bài đã mở</b><ul class="lessons">${lessons.map((l,i)=>`<li><span>${esc(l.name)} <span class="mute">${l.segs.length} câu · ${l.segs.filter(s=>s.marked||s.score<PASS).length} câu khó</span></span><button data-open="${i}">Mở</button><button data-del="${i}">Xoá</button></li>`).join('')||'<li class="mute">Chưa có bài nào.</li>'}</ul></section>
-    <div class="row" style="margin-top:12px"><button data-act="backup">Sao lưu câu ôn</button><button data-act="restore">Nhập bản sao lưu</button></div>`;
+    main.innerHTML=homeHTML();
   }else if(view==='lesson'){
     main.innerHTML=`<div class="row" style="margin-bottom:8px"><button data-go="home">← Danh sách bài</button><button data-act="filter" class="${onlyMarked?'on':''}">Chỉ câu ★ <kbd>f</kbd></button><span class="mute">${esc(lesson.name)}</span>
-    <span style="flex:1"></span><input id="who" placeholder="Họ tên của bạn" aria-label="Họ tên ghi trên bản PDF" value="${esc(student())}"><button data-act="pdf">Xuất PDF cho cô <kbd>p</kbd></button></div>
+    <span style="flex:1"></span><input id="who" placeholder="Họ tên của bạn" aria-label="Họ tên ghi trên bản PDF" value="${esc(student())}"><button data-act="pdf">Xuất PDF cả đề <kbd>p</kbd></button></div>
+    ${groupOf(lesson).parts.length>1?`<div class="row" style="margin-bottom:8px">${groupOf(lesson).parts.map(l=>`<button data-open="${lessons.indexOf(l)}" class="${l===lesson?'on':''}">${esc(l.name)}</button>`).join('')}</div>`:''}
     <div class="cols"><ul class="card segs" id="segs"></ul>${panel(`Câu ${cur+1}/${lesson.segs.length}`)}</div>`;
     paintList();status();
   }else if(view==='review'){
@@ -427,7 +473,7 @@ function render(){
       main.innerHTML=panel(`Ôn ${qi+1}/${queue.length} <span class="mute">${esc(it.lesson)}</span>`);status();
     }
   }else{
-    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['r hoặc Space','Nghe lại câu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Nghe lại mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['p','Xuất PDF cho cô'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
+    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['r hoặc Space','Nghe lại câu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Nghe lại mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['p','Xuất PDF cả đề'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
   }
 }
 function go(v){
@@ -440,21 +486,24 @@ const ACT={play,slow:()=>setSpeed(-0.1),fast:()=>setSpeed(0.1),
   mark:toggleMark,merge,split,check,edit:editScript,savescript:saveScript,next:()=>move(1),
   filter:()=>{onlyMarked=!onlyMarked;render();},
   forget:()=>{const c=item();if(c&&confirm('Bỏ câu này khỏi danh sách ôn?')){dropCard(c);reset();queue.splice(qi,1);qi=Math.min(qi,queue.length-1);if(qi<0)qi=0;render();}},
-  backup,restore:()=>$('#restore').click(),pdf:exportPDF};
+  backup,restore:()=>$('#restore').click(),pdf:()=>exportPDF(),mergede:mergeTicked};
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   const d=t.dataset;
   if(d.go)go(d.go);else if(d.act)ACT[d.act]();else if(d.seg)select(+d.seg);
+  else if(d.pdf)exportPDF(groups()[+d.pdf]);else if(d.rename)renameGroup(groups()[+d.rename]);
+  else if(d.addto){addInto=groups()[+d.addto];$('#file').click();}
   else if(d.open)openLesson(lessons[+d.open]);else if(d.del)removeLesson(lessons[+d.del]);
   if(!['edit'].includes(d.act))t.blur();
 });
-document.addEventListener('click',e=>{if(e.target.closest('#drop')){e.preventDefault();$('#file').click();}});
-$('#file').onchange=e=>{addFile(e.target.files[0]);e.target.value='';};
+document.addEventListener('click',e=>{if(e.target.closest('#drop')){e.preventDefault();addInto=null;$('#file').click();}});
+let addInto=null;
+$('#file').onchange=e=>{addFiles(e.target.files,addInto);addInto=null;e.target.value='';};
 $('#restore').onchange=e=>{if(e.target.files[0])restore(e.target.files[0]);e.target.value='';};
 ['dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{
   e.preventDefault();const d=$('#drop');if(d)d.classList.toggle('over',n==='dragover');
-  if(n==='drop'&&view==='home')addFile(e.dataTransfer.files[0]);
+  if(n==='drop'&&view==='home')addFiles(e.dataTransfer.files);
 }));
 document.addEventListener('input',e=>{if(e.target.id==='who'){try{localStorage.setItem('toeic-listening-name',e.target.value);}catch(x){}}if(e.target.id==='ans'&&item())item().typed=e.target.value;});
 document.addEventListener('keydown',e=>{

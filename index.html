@@ -1177,7 +1177,7 @@ function showListen(t){
   if(!on&&!f.hidden&&f.contentWindow)f.contentWindow.postMessage("listen:pause","*");
   f.hidden=!on;$("#main").hidden=on;
   if(on){
-    if(!f.getAttribute("src")){f.onload=()=>f.contentWindow.focus();f.src="listening.html?embed=1"}
+    if(!f.getAttribute("src")){f.onload=()=>f.contentWindow.focus();f.src="listening.html?embed=1&v=3"}
     else f.contentWindow.focus();
   }
   return on;
