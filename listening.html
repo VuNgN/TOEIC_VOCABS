@@ -125,6 +125,32 @@ body.embed .pickbar{position:fixed;left:2px;right:2px;bottom:calc(var(--vbot,0px
 body.embed header{justify-content:center;margin-bottom:14px}
 body.embed header>div{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* bản PDF */
+#report{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body.printing{background:#fff!important;overflow:visible!important;--ink:#000;--mute:#555;--line:#bbb;--bg:#fff;color:#000;font-size:11.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;--bad:#b42318;--bad-soft:#fde4e1;--warn:#8a3b06;--warn-soft:#fdeede}
+  body.printing>*:not(#report){display:none!important}
+  body.printing #report{display:block}
+  #report h1{font-size:18pt;margin:0 0 8px}
+  #report table{width:100%;border-collapse:collapse;font-size:10.5pt}
+  #report th,#report td{border:1px solid #bbb;padding:4px 8px;text-align:left}
+  #report th{background:#f0f0f0;width:1%;white-space:nowrap}
+  #report h2{font-size:13pt;margin:14px 0 6px;border-bottom:2px solid #333;break-after:avoid}
+  #report h2 small{font-weight:400;font-size:9.5pt;color:#555}
+  #report .legend{margin:8px 0 12px;font-size:9.5pt}
+  #report article{border:1px solid #bbb;border-radius:6px;padding:8px 10px;margin-bottom:8px;break-inside:avoid}
+  #report h3{font-size:11.5pt;margin:8px 0 4px;break-after:avoid}
+  #report h4{display:flex;gap:8px;align-items:baseline;margin:0 0 4px;font-size:12pt}
+  #report h4 small{font-weight:400;font-size:9.5pt;color:#555;flex:1}
+  #report p{display:flex;gap:10px;margin:3px 0}
+  #report label{flex:0 0 26mm;color:#555;font-size:9.5pt;padding-top:2px}
+  #report p>span{flex:1;min-width:0;overflow-wrap:anywhere}
+  #report .w{padding:0 2px;margin:0}
+  #report .w.miss{text-decoration:underline;font-weight:700}
+  #report .w s,#report .w.extra{opacity:1;font-size:.9em}
+  #report .teacher>span{min-height:16mm;background:repeating-linear-gradient(transparent 0 7.6mm,#ccc 7.6mm 8mm)}
+}
 </style>
 </head>
 <body>
@@ -143,7 +169,7 @@ body.embed header>div{display:none}
 <div id="report"></div>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
 <input type="file" id="restore" accept=".json" hidden>
-<script src="listening-core.js?v=7"></script>
+<script src="listening-core.js?v=9"></script>
 <script>
 (function(){
 'use strict';

@@ -89,3 +89,8 @@ test('xếp theo part 1-4, chưa xếp lên đầu; trong part theo thứ tự �
   ]);
   assert.deepEqual(g.map(x=>[x.part,x.items.map(i=>i.id).join('')]),[[0,'de'],[1,'b'],[2,'ca']]);
 });
+test('trang chữa nghe còn đủ định dạng in PDF',()=>{
+  const css=require('node:fs').readFileSync(__dirname+'/../listening.html','utf8').split('<style>')[1].split('</style>')[0];
+  for(const rule of ['#report{display:none}','@media print','body.printing>*:not(#report){display:none!important}','#report article{','break-inside:avoid'])
+    assert.ok(css.includes(rule),'thiếu '+rule);
+});
