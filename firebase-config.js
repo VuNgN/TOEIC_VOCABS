@@ -7,8 +7,6 @@ window.FIREBASE_CONFIG = {
   projectId: "vocabpractice-510307",
   storageBucket: "vocabpractice-510307.firebasestorage.app",
   messagingSenderId: "724880348186",
-  appId: "1:724880348186:web:71db581d983a0268352da3"
-  /* Nếu Realtime Database KHÔNG ở khu vực mặc định (US) — ví dụ chọn Singapore — hãy thêm dòng sau
-     (copy từ Console → Realtime Database, phía trên cùng tab Data):
-  , databaseURL: "https://vocabpractice-510307-default-rtdb.asia-southeast1.firebasedatabase.app" */
+  appId: "1:724880348186:web:71db581d983a0268352da3",
+  databaseURL: "https://vocabpractice-510307-default-rtdb.asia-southeast1.firebasedatabase.app"
 };
