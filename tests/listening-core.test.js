@@ -62,13 +62,10 @@ test('báo cáo: chỉ lấy câu đã chép hoặc đánh dấu, chấm theo l�
   assert.deepEqual([r.attempted,r.marked,r.average],[2,1,0.75]);
 });
 test('báo cáo rỗng',()=>{assert.deepEqual(C.reportData([{start:0,end:1}]),{items:[],attempted:0,marked:0,average:null});});
-test('gom file theo đề, part xếp theo số, đề mới nhất lên trước',()=>{
-  const g=C.groupLessons([
-    {id:'a',name:'part10.mp3',de:'x',deName:'Đề 1',created:1},
-    {id:'b',name:'lẻ.mp3',created:5},
-    {id:'c',name:'part2.mp3',de:'x',deName:'Đề 1',created:2},
-  ]);
-  assert.deepEqual(g.map(x=>[x.key,x.name,x.parts.map(p=>p.id).join('')]),[['b','lẻ.mp3','b'],['x','Đề 1','ca']]);
+test('xếp theo ngày (mới nhất trước), trong ngày theo giờ thêm',()=>{
+  const at=(d,h,m)=>new Date(2026,11,d,h,m).getTime();
+  const g=C.groupByDay([{id:'c',created:at(12,11,0)},{id:'a',created:at(11,23,59)},{id:'b',created:at(12,0,1)}]);
+  assert.deepEqual(g.map(x=>[x.key,x.items.map(i=>i.id).join('')]),[['2026-12-12','bc'],['2026-12-11','a']]);
 });
 test('báo cáo cả đề cộng dồn các part',()=>{
   const r=C.examReport([
