@@ -111,12 +111,19 @@ function groupByDay(lessons){
   });
   return [...map.values()].reverse();
 }
+/* Part đã chọn (0 = chưa xếp); chưa chọn thì đoán từ tên file / nhãn. */
+function guessPart(text){const m=/part[\s_-]*([1-4])(?!\d)/i.exec(text||'');return m?+m[1]:0;}
+const partOf=l=>l.part!==undefined?l.part:guessPart(l.name)||guessPart(l.tag);
+function arrange(lessons){
+  return [0,1,2,3,4].map(part=>({part,items:lessons.filter(l=>partOf(l)===part)
+    .sort((a,b)=>(a.pos===undefined?Infinity:a.pos)-(b.pos===undefined?Infinity:b.pos)||a.created-b.created)})).filter(g=>g.items.length);
+}
 function examReport(lessons){
   const parts=lessons.map(l=>Object.assign({name:l.name,created:l.created},reportData(l.segs)));
   const all=parts.flatMap(p=>p.items),done=all.filter(i=>i.first);
   return {parts,count:all.length,attempted:done.length,marked:all.filter(i=>i.marked).length,
     average:done.length?done.reduce((a,i)=>a+i.first.score,0)/done.length:null};
 }
-const api={groupByDay,examReport,tokenize,diffWords,segment,splitPoint,schedule,encodeWav,reportData};
+const api={guessPart,partOf,arrange,groupByDay,examReport,tokenize,diffWords,segment,splitPoint,schedule,encodeWav,reportData};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LC=api;
 })(this);

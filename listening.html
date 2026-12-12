@@ -38,6 +38,9 @@ ul{list-style:none;margin:0;padding:0}
 .group .lessons li>span .mute{display:inline}
 em.tag{font-style:normal;font-size:12px;background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:1px 8px}
 .chips{margin-bottom:10px}
+.lessons li.cur{background:var(--acc-soft)}
+.lessons li{flex-wrap:wrap}
+.group .lessons li>span.row{flex:0 0 auto}
 .pickbar{position:sticky;bottom:8px;border-color:var(--acc)}
 .group .lessons{margin-top:8px}
 .lessons li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -78,8 +81,9 @@ body.embed header>div{display:none}
   #report h2 small{font-weight:400;font-size:9.5pt;color:#555}
   #report .legend{margin:8px 0 12px;font-size:9.5pt}
   #report article{border:1px solid #bbb;border-radius:6px;padding:8px 10px;margin-bottom:8px;break-inside:avoid}
-  #report h3{display:flex;gap:8px;align-items:baseline;margin:0 0 4px;font-size:12pt}
-  #report h3 small{font-weight:400;font-size:9.5pt;color:#555;flex:1}
+  #report h3{font-size:11.5pt;margin:8px 0 4px;break-after:avoid}
+  #report h4{display:flex;gap:8px;align-items:baseline;margin:0 0 4px;font-size:12pt}
+  #report h4 small{font-weight:400;font-size:9.5pt;color:#555;flex:1}
   #report p{display:flex;gap:10px;margin:3px 0}
   #report label{flex:0 0 26mm;color:#555;font-size:9.5pt;padding-top:2px}
   #report p>span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -106,7 +110,7 @@ body.embed header>div{display:none}
 <div id="report"></div>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
 <input type="file" id="restore" accept=".json" hidden>
-<script src="listening-core.js?v=4"></script>
+<script src="listening-core.js?v=5"></script>
 <script>
 (function(){
 'use strict';
@@ -257,7 +261,7 @@ function homeHTML(){
   const all=list=>list.length&&list.every(l=>sel.has(l.id))?'checked':'';
   const days=LC.groupByDay(shown()).map(d=>`<section class="card group">
     <label class="row"><input type="checkbox" data-day="${d.key}" ${all(d.items)}><b>${dayName(d.items[0].created)}</b><span class="mute">${d.items.length} file</span></label>
-    <ul class="lessons">${d.items.map(l=>{const i=lessons.indexOf(l),r=LC.reportData(l.segs);return `<li><input type="checkbox" data-tick="${i}" aria-label="Chọn ${esc(l.name)}" ${sel.has(l.id)?'checked':''}><time>${clock(l.created)}</time><span>${esc(l.name)} ${tagOf(l)?`<em class="tag">${esc(tagOf(l))}</em>`:''}<br><span class="mute">${l.segs.length} câu · đã chép ${r.attempted} · ★ ${r.marked}</span></span><button data-open="${i}">Mở</button><button data-del="${i}">Xoá</button></li>`;}).join('')}</ul>
+    <ul class="lessons">${d.items.map(l=>{const i=lessons.indexOf(l),r=LC.reportData(l.segs);return `<li><input type="checkbox" data-tick="${i}" aria-label="Chọn ${esc(l.name)}" ${sel.has(l.id)?'checked':''}><time>${clock(l.created)}</time><span>${esc(l.name)} ${tagOf(l)?`<em class="tag">${esc(tagOf(l))}</em>`:''}<br><span class="mute">${l.segs.length} câu · đã chép ${r.attempted} · ★ ${r.marked}</span></span><button data-open="${i}">Mở</button><button data-ren="${i}">Đổi tên</button><button data-del="${i}">Xoá</button></li>`;}).join('')}</ul>
   </section>`).join('');
   return `<label class="drop" id="drop" tabindex="0"><b>Thả file MP3 vào đây</b> hoặc bấm để chọn<div class="mute">Thêm từng câu một cũng được. File chỉ nằm trên máy này.</div></label>
     ${/claudeusercontent/.test(location.hostname)?`<p class="card" style="border-color:var(--warn)">Bạn đang mở trong khung xem trước của Claude nên không tạo được script tự động. Hãy <b>tải file về</b> rồi mở bằng Chrome hoặc Edge.</p>`:''}
@@ -265,8 +269,7 @@ function homeHTML(){
     ${lessons.length?`<label class="row chips"><input type="checkbox" data-all ${all(shown())}> Chọn tất cả</label>`:''}
     ${days||'<p class="mute">Chưa có file nào.</p>'}
     ${sel.size?`<div class="card row pickbar"><b style="flex:1">Đã chọn ${sel.size} file</b>
-      <input id="who" placeholder="Họ tên của bạn" aria-label="Họ tên ghi trên bản PDF" value="${esc(student())}">
-      <button class="pri" data-act="pdf">Xuất PDF <kbd>p</kbd></button><button data-act="tag">Gắn nhãn</button><button data-act="unpick">Bỏ chọn</button></div>`:''}
+      <button class="pri" data-act="pdf">Xếp part &amp; xuất PDF <kbd>p</kbd></button><button data-act="tag">Gắn nhãn</button><button data-act="unpick">Bỏ chọn</button></div>`:''}
     <div class="row" style="margin-top:12px"><button data-act="backup">Sao lưu câu ôn</button><button data-act="restore">Nhập bản sao lưu</button></div>`;
 }
 function nextFile(d){
@@ -399,29 +402,80 @@ function student(){try{return localStorage.getItem('toeic-listening-name')||'';}
 const pct=x=>Math.round(x*100)+'%';
 function articleHTML(i){
   return `<article>
-    <h3>Câu ${i.no} <small>tại ${fmt(i.start)} trong file nghe${i.marked?' · ★ em thấy khó nghe':''}</small><b>${i.first?pct(i.first.score):'chưa chép'}</b></h3>
+    <h4>Đoạn ${i.no} <small>tại ${fmt(i.start)} trong file nghe${i.marked?' · ★ em thấy khó nghe':''}</small><b>${i.first?pct(i.first.score):'chưa chép'}</b></h4>
     ${i.typed!==undefined?`<p><label>Em nghe được</label><span>${esc(i.typed)||'<i>(không nghe ra)</i>'}</span></p>`:''}
     <p><label>Script${i.machine?' (máy)':''}</label><span>${i.first?diffHTML(i.first):esc(i.text)||'<i>(chưa có script)</i>'}</span></p>
     ${i.first&&i.latest!==null&&Math.round(i.latest*100)!==Math.round(i.first.score*100)?`<p><label>Sau khi ôn</label><span>${pct(i.latest)}</span></p>`:''}
     <p class="teacher"><label>Cô chữa</label><span></span></p>
   </article>`;
 }
-function reportHTML(title,r,who){
+const PARTS=['Chưa xếp part','Part 1 · Photographs','Part 2 · Question-Response','Part 3 · Conversations','Part 4 · Talks'];
+function reportHTML(title,groups,r,who){
+  const file=l=>{const x=LC.reportData(l.segs);
+    return `<div class="file"><h3>${esc(l.name)}</h3>${x.items.map(articleHTML).join('')||'<p>Chưa chép hay đánh dấu đoạn nào.</p>'}</div>`;};
   return `<h1>Bài chữa nghe TOEIC</h1>
     <table><tr><th>Học viên</th><td>${esc(who)}</td><th>Ngày xuất</th><td>${new Date().toLocaleDateString('vi-VN')}</td></tr>
     <tr><th>Nội dung</th><td colspan="3">${esc(title)}</td></tr>
-    <tr><th>Số câu đã chép</th><td>${r.attempted}</td><th>Đúng trung bình (lần đầu)</th><td>${r.average===null?'—':pct(r.average)}</td></tr></table>
+    <tr><th>Số đoạn đã chép</th><td>${r.attempted}</td><th>Đúng trung bình (lần đầu)</th><td>${r.average===null?'—':pct(r.average)}</td></tr></table>
     <div class="legend">Chú thích: <span class="w miss">từ bị bỏ sót</span> <span class="w wrong">từ đúng <s>từ em nghe nhầm</s></span> <span class="w extra">từ thừa</span>. “(máy)” là script do máy tạo, chưa được kiểm tra, cô xem giúp em.</div>
-    ${r.parts.map(p=>`<h2>${esc(p.name)} <small>thêm lúc ${clock(p.created)} ngày ${new Date(p.created).toLocaleDateString('vi-VN')}</small></h2>${p.items.map(articleHTML).join('')||'<p>Chưa chép hay đánh dấu câu nào.</p>'}`).join('')}`;
+    ${groups.map(g=>`<h2>${PARTS[g.part]} <small>${g.items.length} file</small></h2>${g.items.map(file).join('')}`).join('')}`;
+}
+/* ---------- màn hình xếp part ---------- */
+let acur=0;
+const ordered=()=>LC.arrange(picked()).flatMap(g=>g.items);
+function openArrange(){
+  if(!picked().length){toast('Hãy tick những file muốn xuất.');return;}
+  reset();view='arrange';acur=0;render();window.scrollTo(0,0);
+}
+function arrangeHTML(){
+  const groups=LC.arrange(picked()),list=groups.flatMap(g=>g.items);
+  acur=Math.max(0,Math.min(acur,list.length-1));
+  const row=l=>{const i=list.indexOf(l),r=LC.reportData(l.segs),p=LC.partOf(l);return `<li class="${i===acur?'cur':''}" data-row="${i}">
+    <span>${esc(l.name)}<br><span class="mute">${r.items.length?`đã chép ${r.attempted} · ★ ${r.marked}`:'⚠ chưa chép hay đánh dấu gì'}</span></span>
+    <span class="row">${[1,2,3,4].map(n=>`<button data-part="${n}" data-i="${i}" class="${p===n?'on':''}" title="Part ${n}">${n}</button>`).join('')}</span>
+    <span class="row"><button data-move="-1" data-i="${i}" aria-label="Lên">↑</button><button data-move="1" data-i="${i}" aria-label="Xuống">↓</button><button data-hear="${i}">▶</button><button data-ren="${lessons.indexOf(l)}">Đổi tên</button><button data-drop="${i}">Bỏ</button></span></li>`;};
+  return `<div class="row chips"><button data-go="home">← Danh sách file</button><b style="flex:1">Xếp part trước khi xuất</b>
+      <input id="who" placeholder="Họ tên của bạn" aria-label="Họ tên ghi trên bản PDF" value="${esc(student())}"><button class="pri" data-act="print">Xuất PDF <kbd>p</kbd></button></div>
+    <p class="mute">Bấm 1-4 để xếp part cho file đang tô. <kbd>j</kbd>/<kbd>k</kbd> chọn file, <kbd>J</kbd>/<kbd>K</kbd> đổi thứ tự, <kbd>r</kbd> nghe, <kbd>c</kbd> đổi tên.</p>
+    ${groups.map(g=>`<section class="card group"><div class="row"><b style="flex:1">${PARTS[g.part]}</b><span class="mute">${g.items.length} file</span>
+      ${g.part?'':`<span class="mute">Xếp tất cả vào Part</span>${[1,2,3,4].map(n=>`<button data-all-part="${n}">${n}</button>`).join('')}`}</div>
+      <ul class="lessons">${g.items.map(row).join('')}</ul></section>`).join('')}`;
+}
+async function setPart(list,part){
+  for(const l of list){l.part=part;delete l.pos;await saveLesson(l);}
+  render();
+}
+/* đổi thứ tự trong cùng part */
+async function moveItem(i,d){
+  const l=ordered()[i];if(!l)return;
+  const items=LC.arrange(picked()).find(g=>g.items.includes(l)).items,a=items.indexOf(l),b=a+d;
+  if(b<0||b>=items.length)return;
+  [items[a],items[b]]=[items[b],items[a]];acur=i+d;
+  for(let n=0;n<items.length;n++){items[n].pos=n;await saveLesson(items[n]);}
+  render();
+}
+async function hear(i){
+  const l=ordered()[i];if(!l)return;
+  acur=i;stop();render();
+  const f=await tx('files','readonly',s=>s.get(l.id));
+  if(!f){toast('Không còn file nghe.');return;}
+  url=URL.createObjectURL(f);audio.src=url;audio.loop=false;audio.playbackRate=1;audio.play().catch(()=>{});
+}
+async function renameFile(l){
+  const name=(prompt('Tên mới cho file (hiện trên bản PDF):',l.name)||'').trim();
+  if(!name)return;
+  l.name=name;await saveLesson(l);
+  cards.filter(c=>c.id.startsWith(l.id+':')).forEach(c=>{c.lesson=name;saveCard(c);});
+  render();
 }
 function exportPDF(){
-  const list=picked();
-  if(!list.length){toast('Hãy tick những file muốn xuất.');return;}
+  const list=ordered();
+  if(!list.length)return;
   const r=LC.examReport(list);
-  if(!r.count){toast('Các file đã chọn chưa có câu nào được chấm hoặc đánh dấu ★.');return;}
+  if(!r.count){toast('Các file đã chọn chưa có đoạn nào được chấm hoặc đánh dấu ★.');return;}
   const who=($('#who')?$('#who').value:student()).trim();
   const tags=[...new Set(list.map(tagOf))],title=tags.length===1&&tags[0]?tags[0]:`Tổng hợp ${list.length} file`;
-  $('#report').innerHTML=reportHTML(title,r,who);
+  $('#report').innerHTML=reportHTML(title,LC.arrange(list),r,who);
   const old=document.title;
   document.title=['Chua nghe',who,title.replace(/[\\/:]/g,'-'),new Date().toLocaleDateString('vi-VN').replace(/\//g,'-')].filter(Boolean).join(' - ');
   document.body.classList.add('printing');
@@ -474,6 +528,9 @@ function render(){
   badge();
   if(view==='home'){
     main.innerHTML=homeHTML();
+  }else if(view==='arrange'){
+    if(!picked().length){view='home';return render();}
+    main.innerHTML=arrangeHTML();
   }else if(view==='lesson'){
     main.innerHTML=`<div class="row" style="margin-bottom:8px"><button data-go="home">← Danh sách bài</button><button data-act="filter" class="${onlyMarked?'on':''}">Chỉ câu ★ <kbd>f</kbd></button><span class="mute">${esc(lesson.name)}</span>
     <span style="flex:1"></span><button data-act="prevfile">◀ File trước <kbd>H</kbd></button><button data-act="nextfile">File sau <kbd>L</kbd></button><button data-act="toexport">Xuất PDF… <kbd>p</kbd></button></div>
@@ -488,7 +545,7 @@ function render(){
       main.innerHTML=panel(`Ôn ${qi+1}/${queue.length} <span class="mute">${esc(it.lesson)}</span>`);status();
     }
   }else{
-    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['r hoặc Space','Nghe lại câu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Nghe lại mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['p','Chọn file và xuất PDF'],['H / L','File trước / file sau'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
+    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['r hoặc Space','Nghe lại câu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Nghe lại mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['p','Chọn file và xuất PDF'],['1-4 (khi xếp part)','Xếp file vào part; J / K đổi thứ tự; c đổi tên'],['H / L','File trước / file sau'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
   }
 }
 function go(v){
@@ -501,13 +558,18 @@ const ACT={play,slow:()=>setSpeed(-0.1),fast:()=>setSpeed(0.1),
   mark:toggleMark,merge,split,check,edit:editScript,savescript:saveScript,next:()=>move(1),
   filter:()=>{onlyMarked=!onlyMarked;render();},
   forget:()=>{const c=item();if(c&&confirm('Bỏ câu này khỏi danh sách ôn?')){dropCard(c);reset();queue.splice(qi,1);qi=Math.min(qi,queue.length-1);if(qi<0)qi=0;render();}},
-  backup,restore:()=>$('#restore').click(),pdf:exportPDF,toexport:toExport,tag:tagPicked,unpick:()=>{sel.clear();render();},prevfile:()=>nextFile(-1),nextfile:()=>nextFile(1)};
+  backup,restore:()=>$('#restore').click(),pdf:openArrange,print:exportPDF,toexport:toExport,tag:tagPicked,unpick:()=>{sel.clear();render();},prevfile:()=>nextFile(-1),nextfile:()=>nextFile(1)};
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   const d=t.dataset;
   if(d.go)go(d.go);else if(d.act)ACT[d.act]();else if(d.seg)select(+d.seg);
   else if(d.filter!==undefined){filter=d.filter;render();}
+  else if(d.part){acur=+d.i;setPart([ordered()[+d.i]],+d.part);}
+  else if(d.allPart)setPart(picked().filter(l=>!LC.partOf(l)),+d.allPart);
+  else if(d.move)moveItem(+d.i,+d.move);else if(d.hear)hear(+d.hear);
+  else if(d.ren)renameFile(lessons[+d.ren]);
+  else if(d.drop){sel.delete(ordered()[+d.drop].id);render();}
   else if(d.open)openLesson(lessons[+d.open]);else if(d.del)removeLesson(lessons[+d.del]);
   if(!['edit'].includes(d.act))t.blur();
 });
@@ -538,7 +600,14 @@ document.addEventListener('keydown',e=>{
   }
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='?'){go('help');return;}
-  if(view==='home'){if(e.key==='Enter'&&t.id==='drop')$('#file').click();if(e.key==='p')exportPDF();return;}
+  if(view==='home'){if(e.key==='Enter'&&t.id==='drop')$('#file').click();if(e.key==='p')openArrange();return;}
+  if(view==='arrange'){
+    const go=d=>{acur+=d;render();const c=$('li.cur');if(c)c.scrollIntoView({block:'nearest'});},k={j:()=>go(1),k:()=>go(-1),J:()=>moveItem(acur,1),K:()=>moveItem(acur,-1),
+      r:()=>hear(acur),c:()=>renameFile(ordered()[acur]),p:exportPDF};
+    [0,1,2,3,4].forEach(n=>k[n]=()=>setPart([ordered()[acur]],n));
+    if(k[e.key]){e.preventDefault();k[e.key]();}
+    return;
+  }
   if(!item())return;
   if(e.key==='Enter'&&t.tagName==='BUTTON')return;
   const k={j:()=>move(1),k:()=>move(-1),r:play,' ':play,l:ACT.loop,'[':ACT.slow,']':ACT.fast,e:editScript,

@@ -76,3 +76,16 @@ test('báo cáo cả đề cộng dồn các part',()=>{
   assert.deepEqual([r.attempted,r.marked,r.average,r.count],[2,1,0.75,3]);
   assert.deepEqual(r.parts.map(p=>[p.name,p.items.length]),[['p1',1],['p2',2],['p3',0]]);
 });
+test('đoán part từ tên hoặc nhãn, không chắc thì để trống',()=>{
+  assert.deepEqual(['Part 3 - q1.mp3','test1_part-2.mp3','ETS PART4','q7.mp3','part 12.mp3'].map(C.guessPart),[3,2,4,0,0]);
+});
+test('xếp theo part 1-4, chưa xếp lên đầu; trong part theo thứ tự đã sắp rồi tới giờ thêm',()=>{
+  const g=C.arrange([
+    {id:'a',name:'x',part:2,created:1},
+    {id:'b',name:'part1.mp3',created:2},
+    {id:'c',name:'y',part:2,pos:0,created:3},
+    {id:'d',name:'z',created:4},
+    {id:'e',name:'part3',part:0,created:5},
+  ]);
+  assert.deepEqual(g.map(x=>[x.part,x.items.map(i=>i.id).join('')]),[[0,'de'],[1,'b'],[2,'ca']]);
+});
