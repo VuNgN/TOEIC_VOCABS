@@ -6,3 +6,6 @@ Một file `index.html` duy nhất, chạy offline. Tiến độ lưu trong trì
 ## Streak, cây và bảng xếp hạng
 - **Luyện đề** có game trồng cây: XP, cấp, streak ngày (mục tiêu 10 câu/ngày). Tab **Thống kê** hiển thị lịch streak, biểu đồ XP và lộ trình lớn của cây.
 - Tab **Xếp hạng** cần đăng nhập (Firebase Auth + Realtime Database). Cách cài: xem [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
+
+## Chữa đề nghe
+Mở `listening.html` (Chrome/Edge): thả MP3, gõ điều nghe được, xem từ bị thiếu/sai, ôn lại sau 1-3-7 ngày. Lần đầu cần mạng để tải mô hình nhận dạng.

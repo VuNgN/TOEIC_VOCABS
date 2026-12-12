@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chữa đề nghe TOEIC</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fffdf8;--ink:#1d2330;--mute:#667085;--line:#e3ddd0;--soft:#efe9dc;--acc:#0f6b62;--acc-ink:#fff;--acc-soft:#dff0ec;--warn:#b54708;--warn-soft:#fdeede;--ok:#157347;--ok-soft:#dcf2e4;--bad:#b42318;--bad-soft:#fde4e1}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1c2028;--ink:#eceff4;--mute:#9aa4b5;--line:#2c323d;--soft:#242a34;--acc:#4cc2b2;--acc-ink:#0b1f1c;--acc-soft:#173a36;--warn:#f0a35e;--warn-soft:#3a2a18;--ok:#5ed08e;--ok-soft:#173326;--bad:#ff8a80;--bad-soft:#3b1d1a}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+button,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:9px}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+button.on{background:var(--acc-soft);border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;opacity:.75}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font:600 24px Fraunces,Georgia,serif;margin:0}
+header a{color:var(--acc);font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mute{color:var(--mute);font-size:13px}
+.drop{display:block;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:34px 16px;cursor:pointer;margin-bottom:14px}
+.drop.over,.drop:hover{border-color:var(--acc);background:var(--acc-soft)}
+ul{list-style:none;margin:0;padding:0}
+.lessons li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lessons li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:start}
+.segs{max-height:74vh;overflow:auto;padding:6px}
+.segs button{display:flex;justify-content:space-between;width:100%;border:0;background:none;text-align:left;gap:6px}
+.segs button[aria-current=true]{background:var(--acc-soft);font-weight:600}
+@media (max-width:700px){.cols{grid-template-columns:1fr}.segs{max-height:180px}}
+textarea{width:100%;min-height:92px;margin:12px 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);resize:vertical}
+.diff{font-size:18px;line-height:2.1;margin:12px 0;padding:12px;background:var(--bg);border-radius:10px}
+.w{padding:1px 4px;border-radius:5px;margin-right:2px;display:inline-block}
+.w.miss{background:var(--warn-soft);color:var(--warn);border-bottom:2px solid var(--warn)}
+.w.wrong{background:var(--bad-soft);color:var(--bad)}
+.w.wrong s,.w.extra{opacity:.65;font-size:14px}
+.w.extra{text-decoration:line-through}
+.score{font-weight:700}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:9px;max-width:92vw}
+#toast:empty{display:none}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px}
+dt,dd{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Chữa đề nghe TOEIC</h1><a href="index.html">← Sổ tay từ vựng</a></div>
+  <nav>
+    <button data-go="home">Chữa đề</button>
+    <button data-go="review">Ôn tập (<span id="due">0</span>)</button>
+    <button data-go="help">Phím tắt <kbd>?</kbd></button>
+  </nav>
+</header>
+<main id="main"></main>
+</div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" hidden>
+<input type="file" id="restore" accept=".json" hidden>
+<script src="listening-core.js"></script>
+<script>
+(function(){
+'use strict';
+const RATE=16000,PASS=0.9,$=s=>document.querySelector(s),main=$('#main');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let view='home',lessons=[],cards=[],lesson=null,pcm=null,cur=0,onlyMarked=false;
+let queue=[],qi=0,reveal=false,result=null,editing=false,graded=false;
+let speed=1,loop=false,busy=false;
+const audio=new Audio();let url=null,audioFor=null;
+
+let toastT;function toast(m){$('#toast').textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').textContent='',4500);}
+
+/* ---------- lưu trữ ---------- */
+let dbp;
+function db(){return dbp||(dbp=new Promise((ok,no)=>{
+  const r=indexedDB.open('toeic-listening',1);
+  r.onupgradeneeded=()=>{['lessons','cards'].forEach(n=>r.result.createObjectStore(n,{keyPath:'id'}));r.result.createObjectStore('files');};
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);
+}));}
+async function tx(store,mode,fn){
+  const d=await db();
+  return new Promise((ok,no)=>{const t=d.transaction(store,mode),r=fn(t.objectStore(store));
+    t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});
+}
+const fail=e=>{console.error(e);toast('Không lưu được (bộ nhớ trình duyệt đầy hoặc bị chặn).');};
+const clean=l=>Object.assign({},l,{segs:l.segs.map(s=>{const c=Object.assign({},s);delete c.job;delete c.err;return c;})});
+const saveLesson=(l=lesson)=>l&&lessons.includes(l)?tx('lessons','readwrite',s=>s.put(clean(l))).catch(fail):null;
+const saveCard=c=>tx('cards','readwrite',s=>s.put(c)).catch(fail);
+function dropCard(c){cards=cards.filter(x=>x!==c);badge();return tx('cards','readwrite',s=>s.delete(c.id)).catch(fail);}
+const dueCards=()=>cards.filter(c=>!c.done&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
+function badge(){$('#due').textContent=dueCards().length;}
+
+/* ---------- nhận dạng giọng nói (chạy trong trình duyệt) ---------- */
+const WORKER=`
+/* worker thường + import() để chạy được cả khi mở file trực tiếp (file://) */
+let model;
+const progress=p=>{if(p.status==='progress'&&p.file.endsWith('.onnx'))postMessage({progress:Math.round(p.progress)});};
+async function load(){
+  const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+  env.allowLocalModels=false;
+  const make=(device,dtype)=>pipeline('automatic-speech-recognition','onnx-community/whisper-base.en',{device,dtype,progress_callback:progress});
+  if(navigator.gpu&&await navigator.gpu.requestAdapter()){
+    try{return await make('webgpu',{encoder_model:'fp32',decoder_model_merged:'q4'});}catch(e){console.warn(e);}
+  }
+  return make('wasm','q8');
+}
+onmessage=async e=>{
+  const {id,audio}=e.data;
+  try{model=model||load();const r=await (await model)(audio);postMessage({id,text:r.text.trim()});}
+  catch(err){model=null;postMessage({id,error:String(err&&err.message||err)});}
+};`;
+let worker=null,jobs=new Map(),jobId=0,asrNote='';
+function killWorker(msg){
+  jobs.forEach(j=>j.no(new Error(msg)));jobs.clear();if(worker)worker.terminate();worker=null;
+}
+function transcribe(samples){
+  if(window.__transcribe)return window.__transcribe(samples);
+  if(!worker){
+    worker=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));
+    worker.onmessage=e=>{const m=e.data;
+      if(m.progress!==undefined){asrNote=`Đang tải mô hình nhận dạng (chỉ lần đầu): ${m.progress}%`;status();return;}
+      asrNote='';const j=jobs.get(m.id);jobs.delete(m.id);if(j)m.error?j.no(new Error(m.error)):j.ok(m.text);};
+    worker.onerror=()=>killWorker('Không tải được bộ nhận dạng (cần mạng cho lần đầu).');
+  }
+  return new Promise((ok,no)=>{const id=++jobId;jobs.set(id,{ok,no});const a=samples.slice();worker.postMessage({id,audio:a},[a.buffer]);});
+}
+const slice=s=>pcm.subarray(Math.floor(s.start*RATE),Math.floor(s.end*RATE));
+/* Tạo script cho một câu (một lần), không đè script người dùng đã sửa. */
+function ensureText(seg,l=lesson){
+  if(seg.text||!pcm||l!==lesson)return Promise.resolve(seg.text);
+  if(!seg.job){
+    seg.err='';
+    seg.job=transcribe(slice(seg)).then(t=>{
+      if(!seg.text)seg.text=t;seg.job=null;saveLesson(l);
+      const c=cards.find(x=>x.id===cardId(l,seg));if(c&&!c.text){c.text=seg.text;saveCard(c);}
+      status();return seg.text;
+    },e=>{seg.job=null;seg.err=e.message;status();return '';});
+  }
+  return seg.job;
+}
+function status(){
+  const el=$('#asr'),s=item();if(!el||!s)return;
+  el.textContent=reveal?'':s.text?'Script đã sẵn sàng (đang ẩn).':s.err?`Chưa tạo được script: ${s.err} Bấm e để tự nhập.`:asrNote||'Đang tạo script…';
+}
+
+/* ---------- âm thanh ---------- */
+function stop(){audio.pause();audio.removeAttribute('src');if(url)URL.revokeObjectURL(url);url=null;audioFor=null;}
+function play(){
+  const it=item();if(!it)return;
+  if(audioFor!==it){
+    stop();audioFor=it;
+    url=URL.createObjectURL(view==='review'?it.wav:new Blob([LC.encodeWav(slice(it),RATE)],{type:'audio/wav'}));
+    audio.src=url;
+  }
+  audio.currentTime=0;audio.loop=loop;audio.defaultPlaybackRate=audio.playbackRate=speed;
+  audio.play().catch(()=>{});
+}
+function setSpeed(d){speed=Math.min(1.2,Math.max(0.6,Math.round((speed+d)*10)/10));audio.playbackRate=speed;const e=$('#spd');if(e)e.textContent=speed.toFixed(1)+'×';}
+
+/* ---------- bài ---------- */
+async function decode(blob){
+  const buf=await new OfflineAudioContext(1,1,RATE).decodeAudioData(await blob.arrayBuffer());
+  const out=new Float32Array(buf.length);
+  for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)out[i]+=d[i]/buf.numberOfChannels;}
+  return out;
+}
+async function addFile(f){
+  if(!f||busy)return;busy=true;toast('Đang đọc và cắt câu…');
+  try{
+    let data;try{data=await decode(f);}catch(e){toast('Không đọc được file này. Hãy dùng MP3, M4A hoặc WAV.');return;}
+    const segs=LC.segment(data,RATE);
+    if(!segs.length){toast('File này không có đoạn nào nghe được.');return;}
+    const l={id:Date.now().toString(36),name:f.name,created:Date.now(),segs};
+    try{await tx('files','readwrite',s=>s.put(f,l.id));await tx('lessons','readwrite',s=>s.put(l));}catch(e){fail(e);}
+    lessons.unshift(l);openWith(l,data);toast(`Đã cắt thành ${segs.length} câu.`);
+  }finally{busy=false;}
+}
+async function openLesson(l){
+  if(busy)return;busy=true;
+  try{
+    const f=await tx('files','readonly',s=>s.get(l.id));
+    if(!f){toast('Không còn file nghe của bài này.');return;}
+    openWith(l,await decode(f));
+  }catch(e){console.error(e);toast('Không mở được bài này.');}finally{busy=false;}
+}
+function openWith(l,data){lesson=l;pcm=data;view='lesson';cur=0;onlyMarked=false;select(0,false);}
+async function removeLesson(l){
+  if(!confirm(`Xoá bài "${l.name}"? Các câu đã lưu để ôn vẫn được giữ.`))return;
+  lessons=lessons.filter(x=>x!==l);
+  try{await tx('lessons','readwrite',s=>s.delete(l.id));await tx('files','readwrite',s=>s.delete(l.id));}catch(e){fail(e);}
+  render();
+}
+
+/* ---------- câu đang luyện ---------- */
+const item=()=>view==='lesson'?lesson.segs[cur]:view==='review'?queue[qi]:null;
+const cardId=(l,s)=>l.id+':'+s.start.toFixed(2);
+function reset(){stop();reveal=false;result=null;editing=false;graded=false;}
+function select(i,auto=true){
+  reset();cur=Math.max(0,Math.min(lesson.segs.length-1,i));
+  const s=lesson.segs[cur];s.err='';render();
+  ensureText(s);if(auto)play();
+}
+function visible(){return lesson.segs.map((s,i)=>i).filter(i=>!onlyMarked||lesson.segs[i].marked);}
+function move(d){
+  if(view==='lesson'){
+    const v=visible(),n=d>0?v.find(i=>i>cur):v.filter(i=>i<cur).pop();
+    if(n!==undefined)select(n);
+  }else if(view==='review'&&qi+d>=0&&qi+d<queue.length){reset();qi+=d;render();play();}
+  else if(view==='review'&&d>0){startReview();}
+}
+function ensureCard(seg){
+  let c=cards.find(x=>x.id===cardId(lesson,seg));
+  if(!c){
+    c=LC.schedule({id:cardId(lesson,seg),lesson:lesson.name,wav:new Blob([LC.encodeWav(slice(seg),RATE)],{type:'audio/wav'}),text:seg.text||''},false,Date.now());
+    cards.push(c);badge();
+  }else c.text=seg.text||c.text;
+  saveCard(c);return c;
+}
+function toggleMark(){
+  if(view!=='lesson')return;
+  const s=item();s.marked=!s.marked;
+  if(s.marked){ensureCard(s);ensureText(s);toast('Đã đánh dấu, câu này sẽ vào danh sách ôn.');}
+  else{const c=cards.find(x=>x.id===cardId(lesson,s));if(c&&!c.reviewed&&!(s.score<PASS))dropCard(c);}
+  saveLesson();paintList();const b=$('[data-act=mark]');if(b)b.classList.toggle('on',s.marked);
+}
+async function check(){
+  const it=item();if(!it||editing)return;
+  const ta=$('#ans');if(ta)it.typed=ta.value;
+  if(!it.text){
+    if(view==='lesson'){status();await ensureText(it);if(item()!==it)return;}
+    if(!it.text){editScript();return;}
+  }
+  result=LC.diffWords(it.text,it.typed||'');reveal=true;
+  const passed=result.score>=PASS;
+  if(view==='lesson'){
+    it.score=result.score;
+    if(!passed||it.marked)ensureCard(it);
+    else{const c=cards.find(x=>x.id===cardId(lesson,it));if(c&&!c.reviewed)dropCard(c);}
+    saveLesson();
+  }else if(!graded){
+    graded=true;Object.assign(it,LC.schedule(it,passed,Date.now()),{reviewed:true});saveCard(it);badge();
+  }
+  render();
+}
+function editScript(){editing=true;reveal=true;render();const e=$('#script');if(e)e.focus();}
+function saveScript(){
+  const it=item(),t=$('#script').value.trim();it.text=t;it.err='';editing=false;
+  if(view==='lesson'){const c=cards.find(x=>x.id===cardId(lesson,it));if(c){c.text=t;saveCard(c);}saveLesson();}
+  else saveCard(it);
+  if(result&&t)result=LC.diffWords(t,it.typed||'');
+  if(result&&view==='lesson'&&t){it.score=result.score;
+    const c=cards.find(x=>x.id===cardId(lesson,it));
+    if(result.score>=PASS&&!it.marked&&c&&!c.reviewed)dropCard(c);else if(result.score<PASS)ensureCard(it);
+    saveLesson();}
+  /* sửa script khi đang ôn: chấm lại lịch theo script đúng */
+  if(result&&view==='review'&&graded&&result.score>=PASS&&it.before){Object.assign(it,LC.schedule(it.before,true,Date.now()),{reviewed:true});saveCard(it);badge();}
+  render();
+}
+function replaceSegs(at,count,segs){
+  lesson.segs.slice(at,at+count).forEach(s=>{const c=cards.find(x=>x.id===cardId(lesson,s));if(c&&!c.reviewed)dropCard(c);});
+  lesson.segs.splice(at,count,...segs);saveLesson();select(at);
+}
+function merge(){
+  if(view!=='lesson'||cur+1>=lesson.segs.length)return;
+  const a=lesson.segs[cur],b=lesson.segs[cur+1];
+  replaceSegs(cur,2,[{start:a.start,end:b.end,marked:a.marked||b.marked}]);
+  if(lesson.segs[cur].marked)ensureCard(lesson.segs[cur]);
+}
+function split(){
+  if(view!=='lesson')return;
+  const s=item();if(s.end-s.start<2){toast('Câu quá ngắn để tách.');return;}
+  const p=LC.splitPoint(pcm,RATE,s);
+  replaceSegs(cur,1,[{start:s.start,end:p},{start:p,end:s.end}]);
+}
+function startReview(){reset();queue=dueCards();qi=0;view='review';render();if(queue.length)play();}
+
+/* ---------- sao lưu ---------- */
+const toURL=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b);});
+async function backup(){
+  if(!cards.length){toast('Chưa có câu ôn nào để sao lưu.');return;}
+  const list=[];for(const c of cards){const o=Object.assign({},c,{wav:await toURL(c.wav)});delete o.before;list.push(o);}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'toeic-listening',cards:list})],{type:'application/json'}));
+  a.download='cau-on-nghe.json';a.click();
+}
+async function restore(f){
+  try{
+    const j=JSON.parse(await f.text());if(j.app!=='toeic-listening')throw new Error('sai file');
+    let n=0;
+    for(const c of j.cards){
+      if(!/^data:audio\//.test(c.wav)||cards.some(x=>x.id===c.id))continue;
+      c.wav=await (await fetch(c.wav)).blob();cards.push(c);await saveCard(c);n++;
+    }
+    badge();toast(`Đã nhập ${n} câu.`);
+  }catch(e){toast('Không đọc được file sao lưu này.');}
+}
+
+/* ---------- giao diện ---------- */
+function diffHTML(r){
+  return r.ops.map(o=>o.t==='ok'?`<span class="w">${esc(o.ref)}</span>`
+    :o.t==='miss'?`<span class="w miss" title="thiếu">${esc(o.ref)}</span>`
+    :o.t==='wrong'?`<span class="w wrong" title="nghe nhầm">${esc(o.ref)} <s>${esc(o.hyp)}</s></span>`
+    :`<span class="w extra" title="thừa">${esc(o.hyp)}</span>`).join(' ');
+}
+function panel(head){
+  const it=item();
+  return `<section class="card">
+  <div class="row" style="justify-content:space-between"><b>${head}</b><span class="mute" id="spd">${speed.toFixed(1)}×</span></div>
+  <div class="row" style="margin-top:10px">
+    <button class="pri" data-act="play">▶ Nghe <kbd>r</kbd></button>
+    <button data-act="slow">Chậm hơn <kbd>[</kbd></button><button data-act="fast">Nhanh hơn <kbd>]</kbd></button>
+    <button data-act="loop" class="${loop?'on':''}">Lặp <kbd>l</kbd></button>
+    ${view==='lesson'?`<button data-act="mark" class="${it.marked?'on':''}">★ Khó nghe <kbd>m</kbd></button>
+    <button data-act="merge">Gộp câu sau <kbd>J</kbd></button><button data-act="split">Tách <kbd>s</kbd></button>`
+    :`<button data-act="forget">Bỏ câu này <kbd>x</kbd></button>`}
+  </div>
+  <textarea id="ans" placeholder="Gõ những gì bạn nghe được, chỗ nào không ra thì bỏ trống. Enter để chấm." spellcheck="false" autocapitalize="off" autocomplete="off">${esc(it.typed||'')}</textarea>
+  <div class="row">
+    <button class="pri" data-act="check">Chấm <kbd>Enter</kbd></button>
+    <button data-act="edit">Xem / sửa script <kbd>e</kbd></button>
+    <button data-act="next">Câu tiếp <kbd>j</kbd></button>
+  </div>
+  <p class="mute" id="asr"></p>
+  ${result?`<p><span class="score">${Math.round(result.score*100)}%</span> <span class="mute">${result.score>=PASS?'Đạt.':'Nghe lại và nhìn các từ được tô.'}</span></p><div class="diff">${diffHTML(result)}</div>`:''}
+  ${editing?`<textarea id="script" spellcheck="false" placeholder="Script đúng của câu này">${esc(it.text||'')}</textarea><button class="pri" data-act="savescript">Lưu script <kbd>Ctrl+Enter</kbd></button>`
+    :reveal&&!result?`<div class="diff">${esc(it.text)}</div>`:''}
+  </section>`;
+}
+function paintList(){
+  const el=$('#segs');if(!el)return;
+  const v=visible();
+  el.innerHTML=v.map(i=>{const s=lesson.segs[i];return `<li><button data-seg="${i}" aria-current="${i===cur}"><span>${s.marked?'★ ':''}Câu ${i+1}</span><span class="mute">${s.score===undefined?fmt(s.start):Math.round(s.score*100)+'%'}</span></button></li>`;}).join('')
+    ||'<li class="mute">Chưa đánh dấu câu nào.</li>';
+  const c=el.querySelector('[aria-current=true]');if(c)c.scrollIntoView({block:'nearest'});
+}
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function render(){
+  badge();
+  if(view==='home'){
+    main.innerHTML=`<label class="drop" id="drop" tabindex="0"><b>Thả file MP3 vào đây</b> hoặc bấm để chọn<div class="mute">File chỉ nằm trên máy này, không gửi đi đâu.</div></label>
+    <section class="card"><b>Bài đã mở</b><ul class="lessons">${lessons.map((l,i)=>`<li><span>${esc(l.name)} <span class="mute">${l.segs.length} câu · ${l.segs.filter(s=>s.marked||s.score<PASS).length} câu khó</span></span><button data-open="${i}">Mở</button><button data-del="${i}">Xoá</button></li>`).join('')||'<li class="mute">Chưa có bài nào.</li>'}</ul></section>
+    <div class="row" style="margin-top:12px"><button data-act="backup">Sao lưu câu ôn</button><button data-act="restore">Nhập bản sao lưu</button></div>`;
+  }else if(view==='lesson'){
+    main.innerHTML=`<div class="row" style="margin-bottom:8px"><button data-go="home">← Danh sách bài</button><button data-act="filter" class="${onlyMarked?'on':''}">Chỉ câu ★ <kbd>f</kbd></button><span class="mute">${esc(lesson.name)}</span></div>
+    <div class="cols"><ul class="card segs" id="segs"></ul>${panel(`Câu ${cur+1}/${lesson.segs.length}`)}</div>`;
+    paintList();status();
+  }else if(view==='review'){
+    if(!queue.length){
+      const next=cards.filter(c=>!c.done).sort((a,b)=>a.due-b.due)[0];
+      main.innerHTML=`<section class="card"><b>Hôm nay không còn câu nào cần ôn.</b><p class="mute">${next?'Đợt tới: '+new Date(next.due).toLocaleDateString('vi-VN')+'.':'Câu chấm chưa đạt hoặc đánh dấu ★ sẽ xuất hiện ở đây.'}</p></section>`;
+    }else{
+      const it=queue[qi];if(!graded)it.before={stage:it.stage};
+      main.innerHTML=panel(`Ôn ${qi+1}/${queue.length} <span class="mute">${esc(it.lesson)}</span>`);status();
+    }
+  }else{
+    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['r hoặc Space','Nghe lại câu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Nghe lại mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
+  }
+}
+function go(v){
+  if(busy)return;reset();
+  if(v==='review')return startReview();
+  view=v;render();
+}
+const ACT={play,slow:()=>setSpeed(-0.1),fast:()=>setSpeed(0.1),
+  loop:()=>{loop=!loop;audio.loop=loop;const b=$('[data-act=loop]');if(b)b.classList.toggle('on',loop);},
+  mark:toggleMark,merge,split,check,edit:editScript,savescript:saveScript,next:()=>move(1),
+  filter:()=>{onlyMarked=!onlyMarked;render();},
+  forget:()=>{const c=item();if(c&&confirm('Bỏ câu này khỏi danh sách ôn?')){dropCard(c);reset();queue.splice(qi,1);qi=Math.min(qi,queue.length-1);if(qi<0)qi=0;render();}},
+  backup,restore:()=>$('#restore').click()};
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const d=t.dataset;
+  if(d.go)go(d.go);else if(d.act)ACT[d.act]();else if(d.seg)select(+d.seg);
+  else if(d.open)openLesson(lessons[+d.open]);else if(d.del)removeLesson(lessons[+d.del]);
+  if(!['edit'].includes(d.act))t.blur();
+});
+document.addEventListener('click',e=>{if(e.target.closest('#drop')){e.preventDefault();$('#file').click();}});
+$('#file').onchange=e=>{addFile(e.target.files[0]);e.target.value='';};
+$('#restore').onchange=e=>{if(e.target.files[0])restore(e.target.files[0]);e.target.value='';};
+['dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{
+  e.preventDefault();const d=$('#drop');if(d)d.classList.toggle('over',n==='dragover');
+  if(n==='drop'&&view==='home')addFile(e.dataTransfer.files[0]);
+}));
+document.addEventListener('input',e=>{if(e.target.id==='ans'&&item())item().typed=e.target.value;});
+document.addEventListener('keydown',e=>{
+  const t=e.target,typing=t.tagName==='TEXTAREA';
+  if(e.isComposing)return;
+  if(typing){
+    if(e.key==='Escape')t.blur();
+    else if(e.ctrlKey&&e.code==='Space'){e.preventDefault();play();}
+    else if(e.key==='Enter'&&t.id==='ans'&&!e.shiftKey){e.preventDefault();t.blur();check();}
+    else if(e.key==='Enter'&&t.id==='script'&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveScript();}
+    return;
+  }
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='?'){go('help');return;}
+  if(view==='home'){if(e.key==='Enter'&&t.id==='drop')$('#file').click();return;}
+  if(!item())return;
+  if(e.key==='Enter'&&t.tagName==='BUTTON')return;
+  const k={j:()=>move(1),k:()=>move(-1),r:play,' ':play,l:ACT.loop,'[':ACT.slow,']':ACT.fast,e:editScript,
+    i:()=>$('#ans').focus(),Enter:()=>$('#ans').focus()};
+  if(view==='lesson')Object.assign(k,{m:toggleMark,J:merge,s:split,f:ACT.filter});else k.x=ACT.forget;
+  if(k[e.key]){e.preventDefault();k[e.key]();}
+});
+
+(async()=>{
+  try{
+    lessons=(await tx('lessons','readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);
+    cards=await tx('cards','readonly',s=>s.getAll());
+  }catch(e){fail(e);}
+  render();
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+const test=require('node:test'),assert=require('node:assert');
+const C=require('../listening-core.js');
+const R=16000;
+function audio(parts){ // [giây, biên độ]
+  const out=[];for(const[s,a]of parts)for(let i=0;i<s*R;i++)out.push(a*Math.sin(i*0.2));
+  return Float32Array.from(out);
+}
+test('đúng hết: bỏ qua hoa thường và dấu câu',()=>{
+  const d=C.diffWords("The meeting's at 3, isn’t it?","the meetings at three isnt it");
+  assert.equal(d.score,1);assert.ok(d.ops.every(o=>o.t==='ok'));
+});
+test('thiếu, sai, thừa',()=>{
+  const d=C.diffWords('please submit the report today','please send report today now');
+  assert.deepEqual(d.ops.map(o=>o.t),['ok','wrong','miss','ok','ok','extra']);
+  assert.equal(d.score,3/5);
+});
+test('để trống thì thiếu hết',()=>{
+  const d=C.diffWords('where is it','');
+  assert.equal(d.score,0);assert.deepEqual(d.ops.map(o=>o.t),['miss','miss','miss']);
+});
+test('cắt theo khoảng lặng',()=>{
+  const s=C.segment(audio([[0.5,0],[2,0.5],[1,0],[1.5,0.5],[0.5,0]]),R);
+  assert.equal(s.length,2);
+  assert.ok(Math.abs(s[0].start-0.5)<0.2&&Math.abs(s[0].end-2.5)<0.2);
+  assert.ok(Math.abs(s[1].start-3.5)<0.2&&Math.abs(s[1].end-5)<0.2);
+});
+test('ngắt hơi ngắn không tách câu',()=>{
+  assert.equal(C.segment(audio([[1,0.5],[0.15,0],[1,0.5]]),R).length,1);
+});
+test('không có khoảng lặng vẫn chia không quá 14 giây',()=>{
+  const s=C.segment(audio([[40,0.5]]),R);
+  assert.ok(s.length>=3);assert.ok(s.every(x=>x.end-x.start<=14.01));
+});
+test('im lặng hoàn toàn: không có câu',()=>{assert.deepEqual(C.segment(audio([[3,0]]),R),[]);});
+test('điểm tách nằm ở chỗ nhỏ tiếng',()=>{
+  const p=C.splitPoint(audio([[2,0.5],[0.2,0],[2,0.5]]),R,{start:0,end:4.2});
+  assert.ok(p>1.95&&p<2.25);
+});
+test('lịch ôn 1-3-7 ngày, sai thì làm lại',()=>{
+  const D=864e5;let c=C.schedule({},false,0);assert.deepEqual([c.stage,c.due],[0,D]);
+  c=C.schedule(c,true,0);assert.deepEqual([c.stage,c.due],[1,3*D]);
+  c=C.schedule(c,true,0);assert.deepEqual([c.stage,c.due],[2,7*D]);
+  c=C.schedule(c,true,0);assert.equal(c.done,true);
+  assert.deepEqual([C.schedule(c,false,0).stage,C.schedule(c,false,0).done],[0,false]);
+});
+test('WAV 16-bit mono',()=>{
+  const b=C.encodeWav(new Float32Array([0,1,-1]),R),v=new DataView(b);
+  assert.equal(b.byteLength,50);assert.equal(v.getUint32(24,true),R);
+  assert.equal(v.getInt16(46,true),32767);
+});
