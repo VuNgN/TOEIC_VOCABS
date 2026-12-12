@@ -1,11 +1,91 @@
 # Sổ tay TOEIC
 
-Công cụ học từ vựng TOEIC Reading (362 từ): danh sách, chi tiết, flashcard, luyện tập.
-Một file `index.html` duy nhất, chạy offline. Tiến độ lưu trong trình duyệt (có sao lưu/khôi phục trong app).
+Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng, luyện đề Reading và chữa đề nghe.
 
-## Streak, cây và bảng xếp hạng
-- **Luyện đề** có game trồng cây: XP, cấp, streak ngày (mục tiêu 10 câu/ngày). Tab **Thống kê** hiển thị lịch streak, biểu đồ XP và lộ trình lớn của cây.
-- Tab **Xếp hạng** cần đăng nhập (Firebase Auth + Realtime Database). Cách cài: xem [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
+**Dùng ngay:** <https://vungn.github.io/TOEIC_VOCABS/>
+
+## Có gì trong sổ tay
+
+| Tab | Dùng để |
+|---|---|
+| Danh sách từ | Tra, lọc, đánh dấu 362 từ TOEIC Reading; sao lưu/khôi phục tiến độ |
+| Flashcard | Lật thẻ, ôn theo lịch nhắc lại |
+| Luyện tập | Trắc nghiệm và gõ từ |
+| Luyện đề | Câu hỏi Reading, tính XP và streak |
+| Chữa nghe | Chép chính tả câu nghe, xem chỗ sai, xuất PDF gửi giáo viên |
+| Thống kê | Lịch streak, biểu đồ XP, cây của bạn |
+| Xếp hạng | Bảng xếp hạng (cần đăng nhập) |
 
 ## Chữa đề nghe
-Tab **Chữa nghe** trong sổ tay (Chrome/Edge): thả MP3, gõ điều nghe được, xem từ bị thiếu/sai, ôn lại sau 1-3-7 ngày. Lần đầu cần mạng để tải mô hình nhận dạng.
+
+Nên dùng Chrome hoặc Edge trên máy tính.
+
+1. **Thêm file nghe** (MP3, M4A, WAV), mỗi lần một hoặc nhiều file. Tool tự cắt thành từng câu.
+2. **Chữa:** nghe, gõ những gì nghe được rồi chấm. Từ bỏ sót và nghe nhầm được tô màu. Bấm vào sóng âm để nghe từ vị trí đó.
+3. **Ôn lại:** câu dưới 90% hoặc đánh dấu ★ được nhắc sau 1, 3, 7 ngày ở mục **Ôn tập**.
+4. **Xuất PDF:** tick file, bấm **Xếp part & xuất PDF**, chọn Part 1–4, nhập tên đề cương và họ tên, rồi chọn **Lưu dưới dạng PDF** trong hộp thoại in.
+
+Danh sách file xếp theo ngày giờ thêm vào. Có thể đổi tên file và gắn nhãn để lọc.
+
+### Script tự động
+
+Script do mô hình nhận dạng giọng nói tiếng Anh (Whisper) tạo ngay trong trình duyệt. File nghe không được gửi đi đâu.
+
+- Lần đầu cần mạng để tải mô hình.
+- Script có thể sai, nhất là tên riêng và con số. Bấm `e` để sửa, tool sẽ chấm lại.
+- Không tạo được script thì vẫn chữa được: bấm `e` và tự dán vào.
+
+### Phím tắt
+
+| Phím | Tác dụng |
+|---|---|
+| `j` / `k` | Câu sau / câu trước |
+| `r`, `Space` | Nghe lại |
+| `i`, `Enter` | Gõ câu trả lời |
+| `Enter` (đang gõ) | Chấm |
+| `Ctrl+Space` (đang gõ) | Nghe lại mà không rời ô gõ |
+| `Esc` | Rời ô gõ |
+| `[` / `]` | Chậm / nhanh |
+| `l` | Lặp câu |
+| `m` | Đánh dấu khó nghe |
+| `f` | Chỉ hiện câu ★ |
+| `e` | Xem / sửa script |
+| `J` / `s` | Gộp với câu sau / tách đôi |
+| `H` / `L` | File trước / file sau |
+| `p` | Chọn file, xếp part, xuất PDF |
+| `?` | Xem phím tắt |
+
+Ở màn hình xếp part: `1`–`4` chọn part, `0` bỏ xếp, `J` / `K` đổi thứ tự, `c` đổi tên.
+
+## Dữ liệu của bạn
+
+Mọi thứ lưu trong trình duyệt đang dùng. Đổi máy, đổi trình duyệt hoặc xoá dữ liệu trang web thì không còn.
+
+| Dữ liệu | Cách sao lưu |
+|---|---|
+| Tiến độ từ vựng, luyện đề, streak | **Sao lưu tiến độ** ở tab Danh sách từ (mã mã hoá, có thể lưu lên Firebase) |
+| Câu ôn nghe | **Sao lưu câu ôn** ở tab Chữa nghe |
+| File nghe, danh sách file, phần đã chữa | Chưa sao lưu được. Xuất PDF để giữ lại phần đã chữa |
+
+## Xếp hạng và sao lưu đám mây
+
+Dùng Firebase Authentication và Realtime Database. Cách cài: [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
+
+## Cho người phát triển
+
+Trang tĩnh, không cần build.
+
+| File | Nội dung |
+|---|---|
+| `index.html` | Sổ tay từ vựng, luyện đề, thống kê, xếp hạng |
+| `vocab.js`, `bank.js` | Dữ liệu từ vựng và câu hỏi |
+| `listening.html` | Giao diện chữa nghe (nằm trong tab Chữa nghe) |
+| `listening-core.js` | So từ, cắt câu, lịch ôn, gom số liệu cho PDF |
+| `tests/` | Kiểm thử cho `listening-core.js` |
+
+```sh
+python3 -m http.server      # chạy thử ở http://localhost:8000
+node --test tests/*.test.js
+```
+
+Khi sửa `listening.html` hoặc `listening-core.js`, tăng số `?v=` trong `index.html` và `listening.html` để trình duyệt không dùng bản cũ trong bộ nhớ đệm.
