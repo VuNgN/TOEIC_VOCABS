@@ -78,7 +78,8 @@ Trang tĩnh, không cần build.
 | File | Nội dung |
 |---|---|
 | `index.html` | Sổ tay từ vựng, luyện đề, thống kê, xếp hạng |
-| `vocab.js`, `bank.js` | Dữ liệu từ vựng và câu hỏi |
+| `vocab.js`, `vocab-ets2023.js` | Dữ liệu từ vựng |
+| `exambank.js`, `bankcloud.js` | Câu hỏi Luyện đề không nằm trong repo: nạp từ file hoặc tải từ kho đề (xem FIREBASE_SETUP.md) |
 | `listening.html` | Giao diện chữa nghe (nằm trong tab Chữa nghe) |
 | `listening-core.js` | So từ, cắt câu, lịch ôn, gom số liệu cho PDF |
 | `tests/` | Kiểm thử cho `listening-core.js` |

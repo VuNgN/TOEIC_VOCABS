@@ -42,7 +42,7 @@ Trong hộp **Sao lưu / khôi phục** (tab Danh sách) có thêm hai nút ☁�
 
 ## Kho đề (chỉ tài khoản được cấp quyền)
 
-Câu hỏi của phần Luyện đề được lưu trong Realtime Database, chỉ quản trị viên và những email được cấp quyền đọc được.
+Câu hỏi của phần Luyện đề không nằm trong repo; chúng được lưu trong Realtime Database, chỉ quản trị viên và những email được cấp quyền đọc được.
 
 1. Tab **Rules** → dán `database.rules.json` mới nhất → **Publish**.
 2. Tự đặt mình làm quản trị: tab **Data** → thêm nút `bankAdmins`, bên trong thêm khoá là Gmail của bạn viết thường, **thay mọi dấu chấm bằng dấu phẩy** (`ten.ban@gmail.com` → `ten,ban@gmail,com`), giá trị là `true` (kiểu boolean).
