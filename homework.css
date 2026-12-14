@@ -9,6 +9,13 @@
 .hwnums{display:flex;flex-wrap:wrap;gap:4px}
 .hwnums button{width:40px;padding:4px 0;font:inherit;font-size:13px;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:6px;cursor:pointer}
 .hwnums button[aria-pressed="true"]{background:var(--acc);color:#fff;font-weight:700}
+.hwnums button small{margin-left:2px;font-size:10px;opacity:.85}
+.hwquick{display:flex;gap:8px}
+.hwquick input{flex:1;min-width:0}
+.hwmine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px;font-size:14px}
+.hwmine button{width:36px;height:32px;font:inherit;font-weight:700;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.hwmine button[aria-pressed="true"]{background:#b42318;border-color:#b42318;color:#fff}
+.hwmine span{margin-left:auto;color:var(--mute)}
 .hwh{margin:22px 0 8px;font-size:18px}
 .hwq{margin-bottom:12px}
 .hwq .qh{display:flex;justify-content:space-between;align-items:center}
@@ -29,7 +36,8 @@
   #hwreport .sum th,#hwreport .sum td:last-child{width:1%;white-space:nowrap;background:#f1f1f1}
   #hwreport h2{font-size:13.5pt;margin:16px 0 8px;padding:5px 10px;background:#0f6b5f;color:#fff;border-radius:4px;break-after:avoid}
   #hwreport h3{font-size:11.5pt;margin:6px 0;break-after:avoid}
-  #hwreport h4{font-size:11.5pt;margin:0 0 3px}
+  #hwreport h4{display:flex;justify-content:space-between;font-size:11.5pt;margin:0 0 3px}
+  #hwreport .vs{font-weight:400;font-size:10pt}
   #hwreport article{border:1px solid #bbb;border-radius:6px;padding:8px 12px;margin-bottom:8px;break-inside:avoid}
   #hwreport .stem{font-weight:600;margin-bottom:4px}
   #hwreport ul{list-style:none;margin:0 0 6px;padding:0}

@@ -32,3 +32,12 @@ test('report has each part, the passage once, notes and marks, all escaped', () 
 test('unfinished questions are those without any note', () => {
   assert.deepStrictEqual(H.unfinished(BANK, '2023-2', sheet), [148]);
 });
+test('quick entry reads numbers with the answer that was chosen', () => {
+  assert.deepStrictEqual(H.parseQuick('102a, 105 C\n131:b 147 200-d'), [[102, 'A'], [105, 'C'], [131, 'B'], [147, ''], [200, 'D']]);
+  assert.deepStrictEqual(H.parseQuick('102a 102b'), [[102, 'B']]);
+  assert.deepStrictEqual(H.parseQuick('12 abc 1020 201'), []);
+});
+test('report states the chosen and the correct answer', () => {
+  const h = H.report(BANK, '2023-2', sheet, { name: '', cls: '', date: '' });
+  assert.ok(h.includes('Em chọn <b>A</b> · Đáp án đúng <b>B</b>'));
+});

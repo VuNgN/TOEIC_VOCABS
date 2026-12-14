@@ -31,6 +31,14 @@
       .filter(e => !written(sheet.notes[e.key])).map(e => e.q.n);
   }
 
+  /* "102a 105 c 131:b" -> [[102,"A"],[105,"C"],[131,"B"]]; không ghi chữ thì để trống */
+  function parseQuick(text) {
+    const got = new Map();
+    for (const m of String(text).matchAll(/(?<![\w])(1\d\d|200)(?:\s*[:.=\-]?\s*([a-d])(?![\w]))?(?![\d])/gi))
+      got.set(+m[1], m[2] ? m[2].toUpperCase() : "");
+    return [...got];
+  }
+
   function passageHTML(item) {
     return item.docs.map(d => `<div class="doc"><div class="dl">${esc(d.label)}</div>${d.blocks.map(b => {
       if (typeof b === "string") return `<p>${esc(b).replace(/\n/g, "<br>")}</p>`;
@@ -45,10 +53,12 @@
     const opts = e.q.o.map((o, i) => {
       const right = i === e.q.a, wrong = !right && n.pick === LET[i];
       const tr = part === 7 && n.to && n.to[i] ? `<div class="tr">→ ${esc(n.to[i])}</div>` : "";
-      return `<li class="${right ? "right" : wrong ? "wrong" : ""}"><b>(${LET[i]})</b> ${esc(o)}${right ? " <em>✓ đáp án đúng</em>" : wrong ? " <em>✗ em chọn</em>" : ""}${tr}</li>`;
+      const mine = n.pick === LET[i] ? " <em>✗ em chọn</em>" : "";
+      return `<li class="${right ? "right" : wrong ? "wrong" : ""}"><b>(${LET[i]})</b> ${esc(o)}${right ? ` <em>✓ đáp án đúng${mine ? " · em chọn" : ""}</em>` : mine}${tr}</li>`;
     }).join("");
     const syn = (n.syn || []).filter(r => filled(r));
-    return `<article><h4>Câu ${e.q.n}</h4>${e.q.q ? `<div class="stem">${esc(e.q.q)}</div>` : ""}<ul>${opts}</ul>
+    const vs = n.pick ? `<span class="vs">Em chọn <b>${esc(n.pick)}</b> · Đáp án đúng <b>${LET[e.q.a]}</b></span>` : "";
+    return `<article><h4>Câu ${e.q.n}${vs}</h4>${e.q.q ? `<div class="stem">${esc(e.q.q)}</div>` : ""}<ul>${opts}</ul>
       ${line("Câu trong bài", n.sent)}${line(part === 7 ? "Dịch câu hỏi" : "Dịch câu", n.tq)}${line(part === 7 ? "Ghi chú" : "Lỗi ngữ pháp", n.note)}
       ${syn.length ? `<table class="syn"><tr><th>Trong đáp án / câu hỏi</th><th>Dẫn chứng trong bài đọc</th></tr>${syn.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>` : ""}
       ${n.spoken ? `<div class="spoken">☑ Đã dịch to</div>` : ""}</article>`;
@@ -86,8 +96,8 @@
     const syn = (n.syn && n.syn.length ? n.syn : [["", ""]]);
     return `<section class="card qcard hwq"><div class="qh">Câu ${e.q.n} · Part ${part}<button class="btn sm ghost" data-drop="${esc(e.key)}">Bỏ câu này</button></div>
       ${e.q.q ? `<div class="qs">${esc(e.q.q)}</div>` : ""}
-      <div class="hwopts">${e.q.o.map((o, i) => `<button class="choice${i === e.q.a ? " right" : n.pick === LET[i] ? " wrong" : ""}" ${k} data-pick="${LET[i]}" title="Bấm để đánh dấu đáp án em đã chọn"><span class="ltr">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
-      <p class="hint">Bấm vào đáp án bạn đã chọn sai (nếu muốn ghi vào bài).</p>
+      <div class="hwmine"><b>Đáp án em đã chọn khi làm test:</b>${[...LET].map(x => `<button ${k} data-pick="${x}" aria-pressed="${n.pick === x}">${x}</button>`).join("")}<span>Đáp án đúng: <b>${LET[e.q.a]}</b></span></div>
+      <div class="hwopts">${e.q.o.map((o, i) => `<button class="choice${i === e.q.a ? " right" : n.pick === LET[i] ? " wrong" : ""}" ${k} data-pick="${LET[i]}"><span class="ltr">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
       ${part === 6 ? area(`${k} data-f="sent"`, n.sent, "Câu chứa chỗ trống (chép từ bài)") : ""}
       ${part === 7 ? `<label class="hwl">Từ đồng nghĩa: đáp án ↔ dẫn chứng</label>${syn.map((r, i) => `<div class="hwsyn"><input ${k} data-syn="${i}" data-c="0" value="${esc(r[0])}" placeholder="Trong đáp án / câu hỏi"><span>↔</span><input ${k} data-syn="${i}" data-c="1" value="${esc(r[1])}" placeholder="Trong bài đọc"></div>`).join("")}<button class="btn sm ghost" data-addsyn="${esc(e.key)}">+ Thêm cặp từ</button>
         <label class="hwl">Dịch câu hỏi và đáp án</label>${area(`${k} data-f="tq"`, n.tq, "Dịch câu hỏi")}${e.q.o.map((o, i) => `<div class="hwto"><b>${LET[i]}</b><input ${k} data-to="${i}" value="${esc((n.to || [])[i] || "")}" placeholder="Dịch đáp án ${LET[i]}"></div>`).join("")}
@@ -114,8 +124,10 @@
         <div class="hwrow"><label>Bộ đề <select id="hwtest">${tests.map(t => `<option value="${esc(t)}"${t === test ? " selected" : ""}>${esc(testName(t))}</option>`).join("")}</select></label>
           <label>Họ tên <input id="hwname" value="${esc(data.name)}"></label><label>Lớp <input id="hwcls" value="${esc(data.cls)}"></label></div>
         <p class="hwl">Chọn các câu làm sai</p>
-        ${[5, 6, 7].map(p => { const l = all.filter(e => e.item.part === p); return l.length ? `<div class="hwpart"><b>Part ${p}</b><div class="hwnums">${l.map(e => `<button data-n="${esc(e.key)}" aria-pressed="${sel.has(e.key)}">${e.q.n}</button>`).join("")}</div></div>` : ""; }).join("")}
-        <div class="hwrow"><span>Đã chọn <b>${count}</b> câu</span>${wrong.length ? `<button class="btn sm" id="hwwrong">Lấy ${wrong.length} câu đang sai trong Luyện đề</button>` : ""}${count ? `<button class="btn sm ghost" id="hwclear">Bỏ chọn hết</button>` : ""}</div>
+        <div class="hwquick"><input id="hwq" placeholder="Nhập nhanh số câu và đáp án em đã chọn, vd: 102a 105c 131b" autocomplete="off"><button class="btn sm pri" id="hwadd">Thêm (Enter)</button></div>
+        <p class="hint">Hoặc bấm vào số câu bên dưới rồi chọn đáp án ở từng câu.</p>
+        ${[5, 6, 7].map(p => { const l = all.filter(e => e.item.part === p); return l.length ? `<div class="hwpart"><b>Part ${p}</b><div class="hwnums">${l.map(e => `<button data-n="${esc(e.key)}" aria-pressed="${sel.has(e.key)}">${e.q.n}${sel.has(e.key) && (sheet.notes[e.key] || {}).pick ? `<small>${esc(sheet.notes[e.key].pick)}</small>` : ""}</button>`).join("")}</div></div>` : ""; }).join("")}
+        <div class="hwrow"><span>Đã chọn <b>${count}</b> câu</span>${count ? `<button class="btn sm ghost" id="hwclear">Bỏ chọn hết</button>` : ""}</div>
       </section>
       ${parts.map(p => `<h2 class="hwh">Part ${p.part}</h2>${p.groups.map(g => {
         const cards = g.list.map(e => editor(e, sheet.notes[e.key] || {}, p.part)).join("");
@@ -124,7 +136,7 @@
           <label class="hwl">Dịch bài đọc</label>${area(`data-pass="${esc(g.item.id)}"`, sheet.passages[g.item.id], "Dịch toàn bộ bài đọc", 6)}</section><div>${cards}</div></div>`;
       }).join("")}`).join("")}
       <div class="exfoot"><button class="btn pri" id="hwpdf"${count ? "" : " disabled"}>Xuất PDF</button></div>
-      <p class="hint">Ghi chú được tự lưu trên trình duyệt này.</p></div>`;
+      <p class="hint">Ghi chú được tự lưu trên trình duyệt này.${wrong.length ? ` <button class="btn sm ghost" id="hwwrong">Thêm ${wrong.length} câu đang sai trong Luyện đề</button>` : ""}</p></div>`;
     bind(test, sheet);
   }
 
@@ -139,6 +151,22 @@
     each("[data-n]", b => b.onclick = () => toggle(b.dataset.n));
     each("[data-drop]", b => b.onclick = () => toggle(b.dataset.drop)); /* ghi chú vẫn giữ, chọn lại là thấy */
     if ($("#hwclear")) $("#hwclear").onclick = () => { if (confirm("Bỏ chọn tất cả câu? Ghi chú vẫn được giữ.")) { sheet.sel = []; again(); } };
+    const addQuick = () => {
+      const typed = parseQuick($("#hwq").value);
+      if (!typed.length) { ctx.toast("Nhập số câu, vd: 102a 105c"); return; }
+      const byN = new Map(questions(ctx.bank, test).map(e => [e.q.n, e.key])), miss = [];
+      for (const [n, pick] of typed) {
+        const k = byN.get(n);
+        if (!k) { miss.push(n); continue; }
+        if (!sheet.sel.includes(k)) sheet.sel.push(k);
+        if (pick) note(k).pick = pick;
+      }
+      again();
+      if (miss.length) ctx.toast(`Bộ đề này không có câu ${miss.join(", ")}.`);
+      main.querySelector("#hwq").focus();
+    };
+    $("#hwadd").onclick = addQuick;
+    $("#hwq").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addQuick(); } };
     if ($("#hwwrong")) $("#hwwrong").onclick = () => {
       for (const e of questions(ctx.bank, test)) { const s = ctx.stats[e.key]; if (s && s.last === false && !sheet.sel.includes(e.key)) sheet.sel.push(e.key); }
       again();
@@ -157,6 +185,8 @@
   }
 
   async function exportPDF(test, sheet) {
+    const noPick = grouped(ctx.bank, test, sheet.sel).flatMap(p => p.groups.flatMap(g => g.list)).filter(e => !(sheet.notes[e.key] || {}).pick).map(e => e.q.n);
+    if (noPick.length && !confirm(`Còn ${noPick.length} câu chưa chọn đáp án em đã chọn (${noPick.join(", ")}). Vẫn xuất PDF?`)) return;
     const todo = unfinished(ctx.bank, test, sheet);
     if (todo.length && !confirm(`Còn ${todo.length} câu chưa ghi chú (${todo.join(", ")}). Vẫn xuất PDF?`)) return;
     let box = document.getElementById("hwreport");
@@ -170,7 +200,7 @@
     window.print();
   }
 
-  const api = { questions, grouped, unfinished, report, render };
+  const api = { questions, grouped, unfinished, parseQuick, report, render };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Homework = api;
 })(typeof window !== "undefined" ? window : globalThis);
