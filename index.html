@@ -202,6 +202,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .toast.on{opacity:1}
 
 /* exam */
+#kho{padding:14px 18px;margin-top:12px}#kho summary{cursor:pointer}
 .pageimg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
 .ex-wrap{max-width:1040px;margin:0 auto}
 .seg{display:inline-flex;background:var(--soft);padding:4px;border-radius:11px;gap:2px}
@@ -266,7 +267,8 @@ html{scrollbar-gutter:stable}
 <script src="vocab.js"></script>
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="bank.js" onerror="void 0"></script>
-<script src="exambank.js?v=1" onerror="void 0"></script>
+<script src="exambank.js?v=2" onerror="void 0"></script>
+<script src="bankcloud.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
@@ -280,7 +282,6 @@ const byWord=new Map(V.map(v=>[v.w.toLowerCase(),v]));
 
 /* ---------- state ---------- */
 const BANK=window.BANK||[];
-const BUILTIN=BANK.length; /* đề người dùng nạp được nối vào sau, giữ nguyên thứ tự câu có sẵn */
 const S={ex:{stats:{},seen:{}},excfg:{part:5,mode:"rand",test:"",all:false},exq:null,exsess:{c:0,x:0},sel:new Set(),known:new Set(),star:new Set(),stats:{},srs:{},srsDay:{d:0,n:0},tab:"list",
   f:{q:"",cat:"",tier:"",status:"",sort:"freq"},cur:0,page:0,lcfg:{size:30},game:{xp:0,streak:0,best:0,last:0,dayD:0,dayN:0,freeze:0},gain:null,open:null,
   fc:null,qz:null,qcfg:{src:"sel",modes:["en2vi","vi2en","cloze","syn","type"],n:10},fcfg:{src:"all",dir:"en2vi",shuffle:false,mode:"srs",newPerDay:10}};
@@ -532,6 +533,7 @@ async function kdf(pw,salt){
   return{key:await crypto.subtle.importKey("raw",bits.slice(0,32),"AES-GCM",false,["encrypt","decrypt"]),iv:bits.slice(32,44)};
 }
 async function sealBackup(_,pw){
+  await bankReady(); /* mã sao lưu cần đủ danh sách câu */
   if(!(window.crypto&&crypto.subtle))throw new Error("nocrypto");
   let raw=packSnap(),flag=0;
   if(typeof CompressionStream!=="undefined"){try{const z=await zip(raw);if(z.length<raw.length){raw=z;flag=1}}catch(e){}}
@@ -541,6 +543,7 @@ async function sealBackup(_,pw){
   const out=new Uint8Array(8+ct.length);out.set(salt,0);out.set(ct,8);return B64.enc(out);
 }
 async function openBackupNew(code,pw){
+  await bankReady();
   const u=B64.dec(code);if(u.length<10)throw new Error("bad");
   const salt=u.slice(0,8),flag=salt[0]&1,{key,iv}=await kdf(pw,salt);
   let raw;try{raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv,tagLength:64},key,u.slice(8)))}catch(e){throw new Error("pw")}
@@ -758,7 +761,7 @@ async function fbLoad(){
     const B="https://www.gstatic.com/firebasejs/10.14.1/";
     const[a,au,d]=await Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-database.js")]);
     const app=a.initializeApp(FB.cfg);FB.auth=au.getAuth(app);FB.db=d.getDatabase(app);FB.m={...a,...au,...d};
-    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";FB.err="";FB.prof=u?"loading":"";fbUnsub();if(S.tab==="rank")renderRank();if(u)fbProfile()});
+    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";FB.err="";FB.prof=u?"loading":"";fbUnsub();bankAuth(u);if(S.tab==="rank")renderRank();if(u)fbProfile()});
   }catch(e){FB.err="Không tải được Firebase ("+(e.message||e)+"). Kiểm tra kết nối mạng.";FB.m=null}
   FB.loading=false;
 }
@@ -1111,7 +1114,7 @@ function docHtml(d,active,part){
 }
 function renderExam(){
   const c=S.excfg;
-  if(!BANK.length){$("#main").innerHTML=`<div class="card empty">Chưa có ngân hàng câu hỏi trong bản này.</div>`;return}
+  if(!BANK.length){$("#main").innerHTML=`<div class="ex-wrap"><div class="card empty">Chưa có đề trên thiết bị này.</div>${bankCard()}</div>`;bindBankCard();return}
   const counts={5:0,6:0,7:0};BANK.forEach(it=>counts[it.part]+=it.qs.length);
   const tests=[...new Set(BANK.map(i=>i.test))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
   if(!S.exq)drawExam();
@@ -1122,11 +1125,10 @@ function renderExam(){
     <select id="exmode" aria-label="Cách chọn câu"><option value="rand"${c.mode==="rand"?" selected":""}>Ngẫu nhiên (không lặp trong vòng)</option><option value="new"${c.mode==="new"?" selected":""}>Ưu tiên câu chưa làm</option><option value="wrong"${c.mode==="wrong"?" selected":""}>Chỉ câu đang sai</option></select>
     ${tests.length>1?`<select id="extest"><option value="">Mọi đề</option>${tests.map(t=>`<option value="${t}"${String(c.test)===String(t)?" selected":""}>Test ${t}</option>`).join("")}</select>`:""}
     ${c.part!==5?`<label class="opt" style="padding:5px 10px"><input type="checkbox" id="exall" ${c.all?"checked":""}> Hiện cả nhóm câu của đoạn</label>`:""}
-    <button class="btn sm ghost" id="eximport">Nạp đề từ file</button>${BANK.length>BUILTIN?`<button class="btn sm ghost" id="exunload">Gỡ đề đã nạp</button>`:""}<input type="file" id="exfile" accept=".json,application/json" hidden>
     <span class="grow"></span>
     <span style="color:var(--mute);font-size:13px">Phiên này: <b style="color:var(--ink)">${sess.c}/${tot}</b>${tot?` (${Math.round(sess.c/tot*100)}%)`:""} <button class="btn sm ghost" id="exreset">Đặt lại</button></span>
   </section>`;
-  if(!q){html+=`<div class="card empty">Không có câu nào khớp lựa chọn này.</div></div>`;$("#main").innerHTML=html;bindExamBar();return}
+  if(!q){html+=`<div class="card empty">Không có câu nào khớp lựa chọn này.</div>${bankCard()}</div>`;$("#main").innerHTML=html;bindExamBar();bindBankCard();return}
   const it=q.it,act=q.picks.map(i=>it.qs[i].n);
   const hasDocs=it.docs.length>0;
   html+=`<div class="exgrid${hasDocs?" two":""}">`;
@@ -1150,8 +1152,9 @@ function renderExam(){
   const allAns=q.picks.every(i=>q.sel[it.qs[i].n]!==undefined);
   html+=`<div class="exfoot">${q.done?`<button class="btn pri" id="exnext">Tiếp tục → (Enter)</button>`:`<button class="btn pri" id="exsubmit" ${allAns?"":"disabled"}>Nộp đáp án (Enter)</button>`}</div>
    <p class="disc">${it.imported?"Đáp án lấy từ bộ đề bạn đã nạp. Câu hỏi được quét từ bản PDF nên có thể sai chính tả.":"Đáp án và giải thích do Claude tự giải từ đề (PDF không kèm đáp án). Có thể có sai sót — nếu thấy đáp án lạ, hãy đối chiếu với đáp án chính thức."}</p></div></div></div>`;
+  html+=bankCard();
   html+=`<p class="disc copyright">© Các câu hỏi và đoạn văn trong phần Luyện đề thuộc bản quyền của <b>ETS (Educational Testing Service)</b>, trích từ sách ETS TOEIC Reading. Chỉ dùng cho mục đích tự học cá nhân, phi thương mại. TOEIC là nhãn hiệu đã đăng ký của ETS. Trang này không liên kết với hay được ETS bảo trợ.</p>`;
-  $("#main").innerHTML=html;bindExamBar();
+  $("#main").innerHTML=html;bindExamBar();bindBankCard();
   document.querySelectorAll(".choice[data-q]").forEach(b=>b.onclick=()=>{if(S.exq.done)return;S.exq.sel[+b.dataset.q]=+b.dataset.k;renderExam()});
   const sb=$("#exsubmit");if(sb)sb.onclick=submitExam;
   const nb=$("#exnext");if(nb){nb.onclick=nextExam;nb.focus({preventScroll:true})}
@@ -1162,42 +1165,132 @@ function bindExamBar(){
   const t=$("#extest");if(t)t.onchange=e=>{S.excfg.test=e.target.value;S.exq=null;save();renderExam()};
   const a=$("#exall");if(a)a.onchange=e=>{S.excfg.all=e.target.checked;S.exq=null;save();renderExam()};
   const r=$("#exreset");if(r)r.onclick=()=>{S.exsess={c:0,x:0};renderExam()};
-  const f=$("#exfile"),im=$("#eximport");if(im&&f){im.onclick=()=>f.click();f.onchange=()=>importBank(f.files[0])}
-  const un=$("#exunload");if(un)un.onclick=unloadBank;
 }
-/* Đề tự nạp chỉ nằm trên thiết bị này (IndexedDB), không đưa lên mạng. */
+/* ---------- kho đề: file trên máy + kho trên đám mây (chỉ tài khoản được cấp quyền) ---------- */
+/* Đề tải về được giữ trong IndexedDB của thiết bị để lần sau mở là có ngay. */
 function bankStore(mode,run){
   return new Promise((res,rej)=>{const o=indexedDB.open("toeic-exam-bank",1);
     o.onupgradeneeded=()=>o.result.createObjectStore("s");o.onerror=()=>rej(o.error);
     o.onsuccess=()=>{const db=o.result,tx=db.transaction("s",mode),rq=run(tx.objectStore("s"));
       tx.oncomplete=()=>{db.close();res(rq.result)};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error)}}});
 }
-function useImported(items){
-  BANK.length=BUILTIN;BANK.push(...items);
-  if(S.excfg.test&&!BANK.some(i=>String(i.test)===String(S.excfg.test)))S.excfg.test="";
+const bankGet=k=>bankStore("readonly",s=>s.get(k)),bankPut=(k,v)=>bankStore("readwrite",s=>s.put(v,k)),bankDel=k=>bankStore("readwrite",s=>s.delete(k)).catch(()=>{});
+const BASEBANK=BANK.slice();
+const KHO={local:null,cloud:null,v:null,uid:null,role:null,users:[],msg:"",busy:false,open:false,localJob:Promise.resolve(),cloudJob:Promise.resolve()};
+const cloudDb={get:p=>FB.m.get(FB.m.ref(FB.db,p)).then(s=>s.val()),set:(p,v)=>FB.m.set(FB.m.ref(FB.db,p),v)};
+const denied=e=>/permission.?denied/i.test(String((e&&(e.code||"")+" "+(e.message||""))||""));
+const qCount=a=>a.reduce((n,i)=>n+i.qs.length,0);
+/* thứ tự cố định: câu có sẵn → kho → file; mã sao lưu đánh số câu theo thứ tự này */
+function rebuildBank(){
+  const ids=new Set(),all=[];
+  for(const it of [...BASEBANK,...(KHO.cloud||[]),...(KHO.local||[])])if(!ids.has(it.id)){ids.add(it.id);all.push(it)}
+  BANK.length=0;for(const it of all)BANK.push(it);
+  if(S.excfg.test&&BANK.length&&!BANK.some(i=>String(i.test)===String(S.excfg.test)))S.excfg.test="";
+  if(S.exq&&!BANK.includes(S.exq.it))S.exq=null;
+}
+function refreshExam(){
+  if(S.tab!=="exam")return;
+  if(S.exq&&!S.exq.done&&Object.keys(S.exq.sel).length)return; /* đang làm dở thì không vẽ lại */
+  renderExam();
+}
+function bankReady(){return Promise.race([Promise.all([KHO.localJob,KHO.cloudJob]),new Promise(r=>setTimeout(r,60000))])}
+function restoreBank(){
+  if(!window.indexedDB||!window.ExamBank)return;
+  KHO.localJob=(async()=>{
+    try{const d=await bankGet("bank");if(d&&!KHO.local)KHO.local=ExamBank.toItems(d)}catch(e){}
+    try{const c=await bankGet("cloud");if(c&&!KHO.cloud&&KHO.role!=="none"){KHO.cloud=ExamBank.toItems(c.data);KHO.v=c.v;KHO.uid=c.uid}}catch(e){}
+    rebuildBank();refreshExam();
+  })();
+}
+async function dropCloud(){KHO.cloud=null;KHO.v=null;KHO.uid=null;await bankDel("cloud");rebuildBank()}
+/* gọi mỗi khi trạng thái đăng nhập đổi */
+function bankAuth(u){
+  if(!window.BankCloud||!window.ExamBank)return;
+  const prev=KHO.cloudJob;
+  KHO.cloudJob=(async()=>{
+    await prev;await KHO.localJob;
+    KHO.role=null;KHO.users=[];KHO.msg="";
+    if(!u){await dropCloud();return}
+    const key=BankCloud.emailKey(u.email);
+    try{
+      if(!u.emailVerified||!key){KHO.role="unverified";await dropCloud();return}
+      const flag=async n=>{try{return await cloudDb.get(`${n}/${key}`)===true}catch(e){if(denied(e))return false;throw e}};
+      const admin=await flag("bankAdmins"),user=admin||await flag("bankUsers");
+      if(!user){KHO.role="none";await dropCloud();return}
+      KHO.role=admin?"admin":"user";
+      if(admin)KHO.users=Object.keys(await cloudDb.get("bankUsers")||{});
+      refreshExam();
+      const got=await BankCloud.fetchBank(cloudDb,KHO.uid===u.uid?KHO.v:null,(i,n)=>{KHO.msg=`Đang tải đề… ${i}/${n}`;const el=$("#khomsg");if(el)el.textContent=KHO.msg});
+      KHO.msg="";
+      if(got===null)await dropCloud();
+      else if(got!=="same"){KHO.cloud=ExamBank.toItems(got.data);KHO.v=got.v;KHO.uid=u.uid;rebuildBank();await bankPut("cloud",{v:got.v,uid:u.uid,data:got.data}).catch(()=>{})}
+    }catch(e){KHO.msg="Không tải được kho đề: "+(e.message||e)}
+  })().finally(refreshExam);
+}
+function bankCard(){
+  const n=qCount(BANK),u=FB.user,open=KHO.open||!n;
+  const out=`<button class="btn sm ghost" id="khoout">Đăng xuất</button>`;
+  let body="";
+  if(FB.cfg){
+    if(!FB.m||!FB.authReady)body=`<p class="hint">${FB.err?esc(FB.err):"Đang kết nối kho đề…"}</p>`;
+    else if(!u)body=`<p class="hint">Đăng nhập bằng tài khoản Google đã được cấp quyền để tải đề về thiết bị này.</p><button class="btn pri sm" id="khoin">Đăng nhập với Google</button>`;
+    else{
+      body=`<p class="hint">👤 ${esc(u.email||"")} ${out}</p>`;
+      if(KHO.role==="unverified")body+=`<p class="hint">Email này chưa xác minh. Hãy đăng xuất rồi chọn “Đăng nhập với Google”.</p>`;
+      else if(KHO.role==="none")body+=`<p class="hint">Tài khoản này chưa được cấp quyền xem kho đề. Hãy nhờ chủ tool thêm email của bạn.</p>`;
+      else if(KHO.role==="admin")body+=`<p><button class="btn sm pri" id="khopub" ${KHO.busy||!BANK.length?"disabled":""}>Đưa ${n} câu đang có lên kho</button></p>
+        <p class="hint">Tài khoản được xem kho đề (ngoài quản trị viên):</p>
+        <div class="tags">${KHO.users.map(k=>`<span class="chip">${esc(k.replace(/,/g,"."))} <button class="btn sm ghost" data-revoke="${esc(k)}" aria-label="Thu quyền">✕</button></span>`).join("")||"<span class=\"hint\">Chưa cấp cho ai.</span>"}</div>
+        <p><input id="khoemail" type="email" placeholder="ten@gmail.com"> <button class="btn sm" id="khogrant">Cấp quyền</button></p>`;
+    }
+  }
+  return `<details class="card" id="kho"${open?" open":""}><summary><b>Kho đề</b> · ${n} câu trên thiết bị này</summary>${body}
+    <p class="hint" id="khomsg">${esc(KHO.msg)}</p>
+    <p><button class="btn sm ghost" id="eximport">Nạp đề từ file</button>${KHO.local?` <button class="btn sm ghost" id="exunload">Gỡ đề nạp từ file</button>`:""}<input type="file" id="exfile" accept=".json,application/json" hidden></p></details>`;
+}
+function bindBankCard(){
+  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
+  const d=$("#kho");if(d)d.ontoggle=()=>{KHO.open=d.open};
+  if(FB.cfg&&!FB.m&&!FB.err)fbInit().then(refreshExam);
+  on("#khoin",async()=>{try{await FB.m.signInWithPopup(FB.auth,new FB.m.GoogleAuthProvider())}catch(e){toast(fbMsg(e))}});
+  on("#khoout",()=>FB.m.signOut(FB.auth));
+  on("#khopub",publishBank);
+  on("#khogrant",async()=>{
+    const key=BankCloud.emailKey($("#khoemail").value);if(!key){toast("Email chưa đúng.");return}
+    try{await cloudDb.set(`bankUsers/${key}`,true);if(!KHO.users.includes(key))KHO.users.push(key);toast("Đã cấp quyền.");renderExam()}catch(e){toast(fbMsg(e))}
+  });
+  document.querySelectorAll("[data-revoke]").forEach(b=>b.onclick=async()=>{
+    const key=b.dataset.revoke;if(!confirm(`Thu quyền của ${key.replace(/,/g,".")}?`))return;
+    try{await cloudDb.set(`bankUsers/${key}`,null);KHO.users=KHO.users.filter(k=>k!==key);renderExam()}catch(e){toast(fbMsg(e))}
+  });
+  const f=$("#exfile");if(f){on("#eximport",()=>f.click());f.onchange=()=>importBank(f.files[0])}
+  on("#exunload",unloadBank);
+}
+async function publishBank(){
+  if(!confirm(`Đưa ${qCount(BANK)} câu lên kho đề? Bản đang có trên kho sẽ được thay.`))return;
+  KHO.busy=true;renderExam();
+  try{
+    const items=BANK.slice(),v=Date.now(),old=(await cloudDb.get("exambank/meta")||{}).v;
+    await BankCloud.publish(cloudDb,items,v,old,undefined,(i,n)=>{KHO.msg=`Đang tải lên… ${i}/${n}`;const el=$("#khomsg");if(el)el.textContent=KHO.msg});
+    KHO.cloud=items;KHO.v=v;KHO.uid=FB.user.uid;KHO.msg="";
+    await bankPut("cloud",{v,uid:KHO.uid,data:{kind:"toeic-bank",items}}).catch(()=>{});
+    toast(`Đã đưa ${qCount(items)} câu lên kho.`);
+  }catch(e){KHO.msg="Chưa đưa lên được: "+fbMsg(e)}
+  KHO.busy=false;renderExam();
 }
 async function importBank(file){
   if(!file)return;
   let data,items;
   try{data=JSON.parse(await file.text());items=ExamBank.toItems(data)}
   catch(e){toast(e instanceof SyntaxError?"File này không phải bộ đề.":e.message);return}
-  useImported(items);S.excfg.test=String(items[0].test);S.exq=null;save();
-  try{await bankStore("readwrite",s=>s.put(data,"bank"))}
+  KHO.local=items;rebuildBank();S.excfg.test=String(items[0].test);S.exq=null;save();
+  try{await bankPut("bank",data)}
   catch(e){renderExam();toast("Đã nạp, nhưng trình duyệt không lưu được: tải lại trang sẽ phải nạp lại.");return}
-  renderExam();toast(`Đã nạp ${items.reduce((n,i)=>n+i.qs.length,0)} câu.`);
+  renderExam();toast(`Đã nạp ${qCount(items)} câu.`);
 }
 async function unloadBank(){
-  if(!confirm("Gỡ bộ đề đã nạp khỏi thiết bị này? Kết quả đã làm vẫn được giữ, nạp lại file là thấy."))return;
-  useImported([]);S.exq=null;save();
-  try{await bankStore("readwrite",s=>s.delete("bank"))}catch(e){}
-  renderExam();
-}
-async function restoreBank(){
-  if(!window.indexedDB||!window.ExamBank)return;
-  try{const data=await bankStore("readonly",s=>s.get("bank"));if(!data||BANK.length>BUILTIN)return;
-    const items=ExamBank.toItems(data);BANK.push(...items);
-    if(S.tab==="exam"&&!(S.exq&&Object.keys(S.exq.sel).length)){S.exq=null;renderExam()}
-  }catch(e){}
+  if(!confirm("Gỡ đề nạp từ file khỏi thiết bị này? Kết quả đã làm vẫn được giữ."))return;
+  KHO.local=null;await bankDel("bank");rebuildBank();S.exq=null;save();renderExam();
 }
 function submitExam(){
   const q=S.exq;if(!q||q.done)return;
@@ -1244,7 +1337,7 @@ function setTab(t){
   if(showListen(t))return;
   if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="stats")renderStats();else if(t==="rank")renderRank();else renderQuiz();
 }
-if(BANK.length){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="exam";b.setAttribute("aria-selected","false");b.textContent="Luyện đề";$("#tabs").appendChild(b)}
+{const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="exam";b.setAttribute("aria-selected","false");b.textContent="Luyện đề";$("#tabs").appendChild(b)}
 for(const[k,l]of[["listen","Chữa nghe"],["stats","Thống kê"],["rank","Xếp hạng"]]){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab=k;b.setAttribute("aria-selected","false");b.textContent=l;$("#tabs").appendChild(b)}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
 document.addEventListener("keydown",e=>{

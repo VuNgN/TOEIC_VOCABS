@@ -71,6 +71,24 @@
           ".validate": false
         }
       }
+    },
+    "bankAdmins": {
+      "$email": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && auth.token.email.replace('.', ',') === $email",
+        ".write": false
+      }
+    },
+    "bankUsers": {
+      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('bankAdmins').child(auth.token.email.replace('.', ',')).val() === true",
+      "$email": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && auth.token.email.replace('.', ',') === $email",
+        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('bankAdmins').child(auth.token.email.replace('.', ',')).val() === true",
+        ".validate": "newData.isBoolean()"
+      }
+    },
+    "exambank": {
+      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && (root.child('bankAdmins').child(auth.token.email.replace('.', ',')).val() === true || root.child('bankUsers').child(auth.token.email.replace('.', ',')).val() === true)",
+      ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('bankAdmins').child(auth.token.email.replace('.', ',')).val() === true"
     }
   }
 }

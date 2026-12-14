@@ -40,6 +40,17 @@ Muốn xoá dữ liệu của mình: xoá nút `leaderboard/<uid>` trong Console
 ## Sao lưu đám mây
 Trong hộp **Sao lưu / khôi phục** (tab Danh sách) có thêm hai nút ☁️: nhập mật khẩu, bấm *Sao lưu lên đám mây* hoặc *Khôi phục từ đám mây*. Cần đăng nhập ở tab Xếp hạng trước. Mỗi tài khoản giữ 1 bản (lần sau ghi đè). Mất mật khẩu thì không giải mã được. Nếu bạn cập nhật từ bản cũ, hãy dán lại `database.rules.json` mới (có thêm nhánh `backups`) rồi Publish.
 
+## Kho đề (chỉ tài khoản được cấp quyền)
+
+Câu hỏi của phần Luyện đề được lưu trong Realtime Database, chỉ quản trị viên và những email được cấp quyền đọc được.
+
+1. Tab **Rules** → dán `database.rules.json` mới nhất → **Publish**.
+2. Tự đặt mình làm quản trị: tab **Data** → thêm nút `bankAdmins`, bên trong thêm khoá là Gmail của bạn viết thường, **thay mọi dấu chấm bằng dấu phẩy** (`ten.ban@gmail.com` → `ten,ban@gmail,com`), giá trị là `true` (kiểu boolean).
+3. Trong tool: **Luyện đề → Kho đề** → đăng nhập Google → *Nạp đề từ file* (nếu có thêm đề) → *Đưa … câu đang có lên kho*.
+4. Cấp hoặc thu quyền cho người khác ngay trong khung Kho đề.
+
+Đề đã tải về được lưu trên thiết bị. Đăng xuất, hoặc bị thu quyền (áp dụng ở lần mở có mạng tiếp theo), thì đề tải từ kho bị xoá. Người đã tải về vẫn có thể sao chép nội dung, nên chỉ cấp cho người bạn tin.
+
 ## Giới hạn
 - Điểm tính trên trình duyệt nên **không thể chống gian lận tuyệt đối**; Rules chỉ chặn các kiểu rõ ràng (giảm điểm, tăng vọt, ghi hộ người khác).
 - Khôi phục bản sao lưu cũ làm XP cục bộ thấp hơn bảng → Rules từ chối ghi (app hiện cảnh báo); XP sẽ tự đồng bộ lại khi vượt điểm trên bảng.

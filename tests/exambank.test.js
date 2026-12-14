@@ -33,3 +33,15 @@ test('only data: images are accepted', () => {
   const b = structuredClone(BANK); b.pages[23] = 'https://example.com/x.jpg';
   assert.deepStrictEqual(toItems(b)[1].docs, []);
 });
+
+const ITEM = { id: 't1-101', test: 1, part: 5, range: [101, 101], docs: [], qs: [{ n: 101, q: 's', o: ['a', 'b', 'c', 'd'], a: 0, e: 'vì' }] };
+test('a packed bank of ready items keeps ids, order and explanations', () => {
+  const x = toItems(BANK)[0];
+  assert.deepStrictEqual(toItems({ kind: 'toeic-bank', items: [ITEM, x] }), [ITEM, x]);
+});
+test('packed items are cleaned before use', () => {
+  const [it] = toItems({ kind: 'toeic-bank', items: [{ ...ITEM, test: '<img>1', docs: [{ label: 'd', blocks: [{ img: 'http://e/x' }, 'text'] }] }] });
+  assert.strictEqual(it.test, 'img1');
+  assert.deepStrictEqual(it.docs[0].blocks, ['text']);
+  assert.throws(() => toItems({ kind: 'toeic-bank', items: [{ ...ITEM, qs: [{ n: 1, o: ['a'], a: 0 }] }] }), /câu nào/);
+});
