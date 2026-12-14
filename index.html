@@ -204,6 +204,16 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 /* exam */
 #kho{padding:14px 18px;margin-top:12px}#kho summary{cursor:pointer}
 .pageimg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.zm-bar{display:flex;gap:6px;align-items:center;margin:6px 0}
+.zm-bar span{flex:1}
+.zm-bar button{min-width:36px;height:32px;padding:0 10px;font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.zm-bar button:disabled{opacity:.4;cursor:default}
+.zm-box{overflow:auto;max-height:calc(100vh - 110px);cursor:grab}
+.zm-box.drag{cursor:grabbing;user-select:none}
+.zm-box img{max-width:none;margin:0 auto}
+dialog.zm-full{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0 10px;border:0;background:var(--card);color:var(--ink)}
+dialog.zm-full .zm{display:flex;flex-direction:column;height:100%}
+dialog.zm-full .zm-box{flex:1;max-height:none;min-height:0}
 .ex-wrap{max-width:1040px;margin:0 auto}
 .seg{display:inline-flex;background:var(--soft);padding:4px;border-radius:11px;gap:2px}
 .seg button{border:0;background:none;padding:7px 16px;border-radius:8px;font-weight:600;color:var(--mute)}
@@ -271,6 +281,7 @@ html{scrollbar-gutter:stable}
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
 <script src="homework.js?v=4" onerror="void 0"></script>
 <script src="sync.js?v=1" onerror="void 0"></script>
+<script src="imgzoom.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
@@ -1184,8 +1195,9 @@ const denied=e=>/permission.?denied/i.test(String((e&&(e.code||"")+" "+(e.messag
 const qCount=a=>a.reduce((n,i)=>n+i.qs.length,0);
 /* thứ tự cố định: câu có sẵn → kho → file; mã sao lưu đánh số câu theo thứ tự này */
 function rebuildBank(){
-  const ids=new Set(),all=[];
-  for(const it of [...BASEBANK,...(KHO.cloud||[]),...(KHO.local||[])])if(!ids.has(it.id)){ids.add(it.id);all.push(it)}
+  const byId=new Map();
+  for(const it of [...BASEBANK,...(KHO.cloud||[]),...(KHO.local||[])])byId.set(it.id,it);
+  const all=[...byId.values()];
   BANK.length=0;for(const it of all)BANK.push(it);
   if(S.excfg.test&&BANK.length&&!BANK.some(i=>String(i.test)===String(S.excfg.test)))S.excfg.test="";
   if(S.exq&&!BANK.includes(S.exq.it))S.exq=null;
