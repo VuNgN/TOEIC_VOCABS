@@ -51,6 +51,10 @@ Câu hỏi của phần Luyện đề không nằm trong repo; chúng được l
 
 Đề đã tải về được lưu trên thiết bị. Đăng xuất, hoặc bị thu quyền (áp dụng ở lần mở có mạng tiếp theo), thì đề tải từ kho bị xoá. Người đã tải về vẫn có thể sao chép nội dung, nên chỉ cấp cho người bạn tin.
 
+## Đồng bộ tiến độ
+
+Khi đăng nhập, tiến độ học và ghi chú Bài tập tự đồng bộ giữa các thiết bị (nhánh `userdata/{uid}`, mỗi người chỉ đọc/ghi được dữ liệu của mình; chủ dự án Firebase xem được trong tab Data). Cần dán lại `database.rules.json` mới rồi Publish.
+
 ## Giới hạn
 - Điểm tính trên trình duyệt nên **không thể chống gian lận tuyệt đối**; Rules chỉ chặn các kiểu rõ ràng (giảm điểm, tăng vọt, ghi hộ người khác).
 - Khôi phục bản sao lưu cũ làm XP cục bộ thấp hơn bảng → Rules từ chối ghi (app hiện cảnh báo); XP sẽ tự đồng bộ lại khi vượt điểm trên bảng.

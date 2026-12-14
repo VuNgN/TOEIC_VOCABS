@@ -94,8 +94,9 @@
     try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     return data = Object.assign({ name: "", cls: "", test: "", sheets: {} }, data);
   }
-  let timer;
+  let timer, changed = () => {};
   function save() {
+    changed();
     clearTimeout(timer);
     timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { ctx.toast("Không lưu được ghi chú trên trình duyệt này."); } }, 250);
   }
@@ -116,6 +117,15 @@
       : `<label class="hwl">Lỗi ngữ pháp</label>${area(`${k} data-f="note"`, n.note, "Sai ở đâu, điểm ngữ pháp nào")}<label class="hwl">Dịch câu</label>${area(`${k} data-f="tq"`, n.tq, "Dịch lại cả câu")}`}
       <label class="opt hwsp"><input type="checkbox" ${k} data-f="spoken"${n.spoken ? " checked" : ""}> Đã dịch to</label></section>`;
   }
+
+  /* cho phần đồng bộ: đọc, thay dữ liệu, và được báo khi có sửa */
+  const getData = () => { const { test, ...rest } = load(); return rest; };
+  function setData(d) {
+    data = Object.assign({ name: "", cls: "", sheets: {} }, d, { test: load().test });
+    for (const s of Object.values(data.sheets)) { s.sel = s.sel || []; s.notes = s.notes || {}; s.passages = s.passages || {}; }
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  const onChange = f => { changed = f; };
 
   function render(el, context) {
     main = el; ctx = context; load();
@@ -142,6 +152,7 @@
     const count = parts.reduce((s, p) => s + p.groups.reduce((a, g) => a + g.list.length, 0), 0);
     const wrong = all.filter(e => { const s = ctx.stats[e.key]; return s && s.last === false; });
     main.innerHTML = `<div class="ex-wrap hw"><section class="card hwhead">
+        <div id="syncline">${ctx.syncHtml()}</div>
         <div class="hwrow"><label>Bộ đề <select id="hwtest">${tests.map(t => `<option value="${esc(t)}"${t === test ? " selected" : ""}>${esc(testName(t))}</option>`).join("")}</select></label>
           <label>Họ tên <input id="hwname" value="${esc(data.name)}"></label><label>Lớp <input id="hwcls" value="${esc(data.cls)}"></label></div>
         <details id="hwpick"${(showPick == null ? true : showPick) ? " open" : ""}><summary>Chọn các câu làm sai</summary>
@@ -161,6 +172,7 @@
       <p class="hint">Ghi chú được tự lưu trên trình duyệt này.${wrong.length ? ` <button class="btn sm ghost" id="hwwrong">Thêm ${wrong.length} câu đang sai trong Luyện đề</button>` : ""}</p>
       <p class="hint">Phím tắt khi không gõ chữ: <kbd>h</kbd>/<kbd>l</kbd> trang trước/sau · <kbd>g</kbd> lên đầu · <kbd>G</kbd> xuống cuối.</p>
       <div class="hwjump"><button id="hwtop" aria-label="Lên đầu" title="Lên đầu (g)">↑</button><button id="hwend" aria-label="Xuống cuối" title="Xuống cuối (G)">↓</button></div></div>`;
+    ctx.bindSync();
     bind(test, sheet);
   }
 
@@ -245,7 +257,7 @@
     window.print();
   }
 
-  const api = { questions, grouped, paginate, unfinished, parseQuick, report, render, key };
+  const api = { questions, grouped, paginate, unfinished, parseQuick, report, render, key, getData, setData, onChange };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Homework = api;
 })(typeof window !== "undefined" ? window : globalThis);

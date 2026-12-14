@@ -269,7 +269,8 @@ html{scrollbar-gutter:stable}
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="exambank.js?v=2" onerror="void 0"></script>
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
-<script src="homework.js?v=3" onerror="void 0"></script>
+<script src="homework.js?v=4" onerror="void 0"></script>
+<script src="sync.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
@@ -289,7 +290,7 @@ const S={ex:{stats:{},seen:{}},excfg:{part:5,mode:"rand",test:"",all:false},exq:
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(!j)return;
   S.sel=new Set(j.sel||[]);S.known=new Set(j.known||[]);S.star=new Set(j.star||[]);S.stats=j.stats||{};S.srs=j.srs||{};if(j.srsDay)S.srsDay=j.srsDay;
   if(j.ex)S.ex=Object.assign({stats:{},seen:{}},j.ex);if(j.excfg)Object.assign(S.excfg,j.excfg);if(j.qcfg)Object.assign(S.qcfg,j.qcfg);if(j.fcfg)Object.assign(S.fcfg,j.fcfg);if(j.lcfg)Object.assign(S.lcfg,j.lcfg);if(j.game)Object.assign(S.game,j.game);}catch(e){}}
-let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex,excfg:S.excfg,qcfg:S.qcfg,fcfg:S.fcfg,lcfg:S.lcfg,game:S.game}))}catch(e){}},200)}
+let st;function save(){syncSoon();clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:[...S.known],star:[...S.star],stats:S.stats,srs:S.srs,srsDay:S.srsDay,ex:S.ex,excfg:S.excfg,qcfg:S.qcfg,fcfg:S.fcfg,lcfg:S.lcfg,game:S.game}))}catch(e){}},200)}
 load();
 
 /* ---------- helpers ---------- */
@@ -762,7 +763,7 @@ async function fbLoad(){
     const B="https://www.gstatic.com/firebasejs/10.14.1/";
     const[a,au,d]=await Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-database.js")]);
     const app=a.initializeApp(FB.cfg);FB.auth=au.getAuth(app);FB.db=d.getDatabase(app);FB.m={...a,...au,...d};
-    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";FB.err="";FB.prof=u?"loading":"";fbUnsub();bankAuth(u);if(S.tab==="rank")renderRank();if(u)fbProfile()});
+    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";FB.err="";FB.prof=u?"loading":"";fbUnsub();bankAuth(u);syncAuth(u);if(S.tab==="rank")renderRank();if(u)fbProfile()});
   }catch(e){FB.err="Không tải được Firebase ("+(e.message||e)+"). Kiểm tra kết nối mạng.";FB.m=null}
   FB.loading=false;
 }
@@ -1190,8 +1191,51 @@ function rebuildBank(){
   if(S.exq&&!BANK.includes(S.exq.it))S.exq=null;
 }
 function renderHomework(){
-  Homework.render($("#main"),{bank:BANK,stats:S.ex.stats,toast,docHtml,openKho:()=>{KHO.open=true;setTab("exam")}});
+  Homework.render($("#main"),{bank:BANK,stats:S.ex.stats,toast,docHtml,openKho:()=>{KHO.open=true;setTab("exam")},syncHtml,bindSync});
 }
+/* ---------- đồng bộ tiến độ + ghi chú giữa các thiết bị ---------- */
+const SY={t:null,job:Promise.resolve(),at:0,err:"",off:false};
+const SYKEY="toeic-sync-base-v1";
+function syncData(){return{vocab:snapshot(),hw:window.Homework?Homework.getData():undefined}}
+function syncApply(d){
+  if(d.vocab)applySnapshot(d.vocab);
+  if(d.hw&&window.Homework)Homework.setData(d.hw);
+  renderHead();
+  if(S.tab==="hw")renderHomework();else if(S.tab==="list")renderList();else if(S.tab==="stats")renderStats();
+}
+function syncSoon(ms){if(!window.Sync||!FB.user||SY.off)return;clearTimeout(SY.t);SY.t=setTimeout(syncNow,ms===undefined?4000:ms)}
+/* đang gõ chữ thì hoãn cập nhật màn hình; chuyển sang tab khác thì đồng bộ luôn */
+function typingNow(){const e=document.activeElement;return !document.hidden&&!!e&&$("#main").contains(e)&&(e.tagName==="TEXTAREA"||e.tagName==="INPUT"&&!/^(checkbox|radio|button|file)$/.test(e.type))}
+function syncNow(){
+  clearTimeout(SY.t);
+  SY.job=SY.job.then(async()=>{
+    const u=FB.user;if(!window.Sync||!u||SY.off)return;
+    try{
+      const r=await fbRace(Sync.syncOnce({uid:u.uid,db:cloudDb,now:()=>FB.m.serverTimestamp(),read:syncData,apply:syncApply,
+        busy:typingNow,
+        ask:()=>confirm(`Dữ liệu học trên máy này đang thuộc một tài khoản khác. Gộp vào ${u.email}?`),
+        load:()=>{try{return JSON.parse(localStorage.getItem(SYKEY))}catch(e){return null}},
+        store:v=>{try{localStorage.setItem(SYKEY,JSON.stringify(v))}catch(e){}}}));
+      SY.err="";
+      if(r==="later")syncSoon(5000);else if(r==="off")SY.off=true;else SY.at=Date.now();
+    }catch(e){SY.err=denied(e)?"Chưa đồng bộ được: cần dán database.rules.json mới vào Firebase.":"Chưa đồng bộ được, sẽ thử lại."}
+    syncShow();
+  });
+  return SY.job;
+}
+function syncHtml(){
+  if(!FB.cfg)return"";
+  if(!FB.user)return`<p class="hint">Ghi chú đang chỉ lưu trên máy này. <button class="btn sm" id="syin"${FB.m?"":" disabled"}>Đăng nhập Google để đồng bộ</button></p>`;
+  const t=SY.off?"Máy này không đồng bộ với tài khoản đang đăng nhập.":SY.err?SY.err:SY.at?`☁ Đã đồng bộ lúc ${new Date(SY.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}`:"☁ Đang đồng bộ…";
+  return`<p class="hint">${esc(t)}</p>`;
+}
+function bindSync(){
+  const b=$("#syin");if(b)b.onclick=async()=>{try{await FB.m.signInWithPopup(FB.auth,new FB.m.GoogleAuthProvider())}catch(e){toast(fbMsg(e))}};
+  if(FB.cfg&&!FB.m&&!FB.err)fbInit().then(syncShow);
+}
+function syncShow(){const el=$("#syncline");if(el){el.innerHTML=syncHtml();bindSync()}}
+function syncAuth(u){SY.off=false;SY.at=0;SY.err="";syncShow();if(u)syncNow()}
+document.addEventListener("visibilitychange",()=>{if(FB.user)syncNow()});
 function refreshExam(){
   if(S.tab==="hw"){if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))renderHomework();return}
   if(S.tab!=="exam")return;
@@ -1397,6 +1441,7 @@ function moveCur(){const p=Math.floor(S.cur/S.lcfg.size);if(p!==S.page){S.page=p
 
 setTab("list");
 restoreBank();
+if(window.Homework)Homework.onChange(()=>syncSoon());
 })();
 </script>
 </body>
