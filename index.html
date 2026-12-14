@@ -240,7 +240,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 /* chừa sẵn chỗ cho thanh cuộn để trang không xê ngang khi đổi tab */
 html{scrollbar-gutter:stable}
 </style>
-<link rel="stylesheet" href="homework.css?v=2">
+<link rel="stylesheet" href="homework.css?v=3">
 </head>
 <body>
 <div class="wrap">
@@ -269,7 +269,7 @@ html{scrollbar-gutter:stable}
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="exambank.js?v=2" onerror="void 0"></script>
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
-<script src="homework.js?v=2" onerror="void 0"></script>
+<script src="homework.js?v=3" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
@@ -1359,6 +1359,7 @@ document.addEventListener("keydown",e=>{
     if(k==="Escape")closeDetail();else if(k==="h"||k==="ArrowLeft")stepDetail(-1);else if(k==="l"||k==="ArrowRight")stepDetail(1);
     else if(k==="s"){toggle(S.star,S.open);renderDetail();renderHead()}else if(k==="m"){toggle(S.known,S.open);renderDetail();renderHead()}else if(k==="x"){toggle(S.sel,S.open);renderDetail();renderHead()}
     return}
+  if(S.tab==="hw"){if(window.Homework&&Homework.key(k))e.preventDefault();return}
   if(S.tab==="list"){
     if(k==="/"){e.preventDefault();const q=$("#q");q&&q.focus();return}
     if(!view.length)return;

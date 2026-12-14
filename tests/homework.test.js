@@ -41,3 +41,13 @@ test('report states the chosen and the correct answer', () => {
   const h = H.report(BANK, '2023-2', sheet, { name: '', cls: '', date: '' });
   assert.ok(h.includes('Em chọn <b>A</b> · Đáp án đúng <b>B</b>'));
 });
+test('pages: five Part 5 questions each, one passage each for Part 6 and 7', () => {
+  const five = { id: 'many', test: 'x', part: 5, range: [101, 101], docs: [], qs: [] };
+  const items = [101, 102, 103, 104, 105, 106, 107].map(n => ({ ...five, id: 'i' + n, qs: [q(n)] }));
+  const pass = (id, a) => ({ id, test: 'x', part: 7, range: [a, a + 1], docs: [], qs: [q(a), q(a + 1)] });
+  const bank = [...items, pass('a', 147), pass('b', 149)];
+  const p = H.paginate(H.grouped(bank, 'x', H.questions(bank, 'x').map(e => e.key)));
+  assert.deepStrictEqual(p.map(x => [x.part, x.groups.flatMap(g => g.list.map(e => e.q.n))]),
+    [[5, [101, 102, 103, 104, 105]], [5, [106, 107]], [7, [147, 148]], [7, [149, 150]]]);
+  assert.deepStrictEqual(H.paginate([]), []);
+});

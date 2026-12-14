@@ -16,6 +16,16 @@
 .hwmine button{width:36px;height:32px;font:inherit;font-weight:700;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;cursor:pointer}
 .hwmine button[aria-pressed="true"]{background:#b42318;border-color:#b42318;color:#fff}
 .hwmine span{margin-left:auto;color:var(--mute)}
+#hwpick{margin-top:12px}
+#hwpick>summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.hwpager{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.hwpager button{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.hwpager button[aria-current="true"]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.hwpager button:disabled{opacity:.4;cursor:default}
+.hwpager small{opacity:.7}
+#hwlist{scroll-margin-top:12px}
+.hwjump{position:fixed;right:14px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:20}
+.hwjump button{width:42px;height:42px;font-size:18px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer}
 .hwh{margin:22px 0 8px;font-size:18px}
 .hwq{margin-bottom:12px}
 .hwq .qh{display:flex;justify-content:space-between;align-items:center}

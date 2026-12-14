@@ -24,6 +24,17 @@
     }
     return parts;
   }
+  /* mỗi trang: 5 câu Part 5, hoặc một bài đọc Part 6/7 cùng các câu đã chọn của bài */
+  function paginate(parts, size = 5) {
+    const out = [];
+    for (const p of parts) {
+      if (p.part !== 5) { for (const g of p.groups) out.push({ part: p.part, groups: [g] }); continue; }
+      for (let i = 0; i < p.groups.length; i += size) out.push({ part: 5, groups: p.groups.slice(i, i + size) });
+    }
+    return out;
+  }
+  const numsOf = pg => pg.groups.flatMap(g => g.list.map(e => e.q.n));
+
   const filled = v => Array.isArray(v) ? v.some(filled) : typeof v === "string" ? v.trim() !== "" : v === true;
   const written = n => !!n && ["note", "sent", "tq", "to", "syn", "spoken"].some(k => filled(n[k]));
   function unfinished(bank, test, sheet) {
@@ -77,7 +88,7 @@
   }
 
   /* ---------- giao diện ---------- */
-  let data = null, ctx = null, main = null;
+  let data = null, ctx = null, main = null, page = 0, pageTest = null, showPick = null, goKey = null, total = 0;
   function load() {
     if (data) return data;
     try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
@@ -118,25 +129,38 @@
     const test = tests.includes(data.test) ? data.test : tests[0];
     data.test = test;
     const sheet = sheetOf(test), sel = new Set(sheet.sel), all = questions(bank, test), parts = grouped(bank, test, sheet.sel);
+    const pages = paginate(parts);
+    if (pageTest !== test) { pageTest = test; page = 0; }
+    if (goKey) { const i = pages.findIndex(pg => pg.groups.some(g => g.list.some(e => e.key === goKey))); if (i >= 0) page = i; goKey = null; }
+    total = pages.length;
+    page = Math.max(0, Math.min(page, total - 1));
+    const cur = pages[page];
+    const pager = total > 1 ? `<nav class="hwpager" aria-label="Trang chữa bài"><button data-go="${page - 1}"${page ? "" : " disabled"}>‹ Trước</button>${pages.map((pg, i) => {
+      const n = numsOf(pg), done = pg.groups.every(g => g.list.every(e => written(sheet.notes[e.key])));
+      return `<button data-go="${i}" aria-current="${i === page}" title="Part ${pg.part}: câu ${n.join(", ")}"><small>P${pg.part}</small> ${n[0]}${n.length > 1 ? "–" + n[n.length - 1] : ""}${done ? " ✓" : ""}</button>`;
+    }).join("")}<button data-go="${page + 1}"${page < total - 1 ? "" : " disabled"}>Sau ›</button></nav>` : "";
     const count = parts.reduce((s, p) => s + p.groups.reduce((a, g) => a + g.list.length, 0), 0);
     const wrong = all.filter(e => { const s = ctx.stats[e.key]; return s && s.last === false; });
     main.innerHTML = `<div class="ex-wrap hw"><section class="card hwhead">
         <div class="hwrow"><label>Bộ đề <select id="hwtest">${tests.map(t => `<option value="${esc(t)}"${t === test ? " selected" : ""}>${esc(testName(t))}</option>`).join("")}</select></label>
           <label>Họ tên <input id="hwname" value="${esc(data.name)}"></label><label>Lớp <input id="hwcls" value="${esc(data.cls)}"></label></div>
-        <p class="hwl">Chọn các câu làm sai</p>
+        <details id="hwpick"${(showPick == null ? true : showPick) ? " open" : ""}><summary>Chọn các câu làm sai</summary>
         <div class="hwquick"><input id="hwq" placeholder="Nhập nhanh số câu và đáp án em đã chọn, vd: 102a 105c 131b" autocomplete="off"><button class="btn sm pri" id="hwadd">Thêm (Enter)</button></div>
         <p class="hint">Hoặc bấm vào số câu bên dưới rồi chọn đáp án ở từng câu.</p>
         ${[5, 6, 7].map(p => { const l = all.filter(e => e.item.part === p); return l.length ? `<div class="hwpart"><b>Part ${p}</b><div class="hwnums">${l.map(e => `<button data-n="${esc(e.key)}" aria-pressed="${sel.has(e.key)}">${e.q.n}${sel.has(e.key) && (sheet.notes[e.key] || {}).pick ? `<small>${esc(sheet.notes[e.key].pick)}</small>` : ""}</button>`).join("")}</div></div>` : ""; }).join("")}
+        </details>
         <div class="hwrow"><span>Đã chọn <b>${count}</b> câu</span>${count ? `<button class="btn sm ghost" id="hwclear">Bỏ chọn hết</button>` : ""}</div>
       </section>
-      ${parts.map(p => `<h2 class="hwh">Part ${p.part}</h2>${p.groups.map(g => {
-        const cards = g.list.map(e => editor(e, sheet.notes[e.key] || {}, p.part)).join("");
-        if (p.part === 5) return cards;
-        return `<div class="exgrid two"><section class="card pass"><div class="qh">Bài đọc — câu ${g.item.range.join("–")}</div>${g.item.docs.map(d => ctx.docHtml(d, g.list.map(e => e.q.n), p.part)).join("")}
+      ${cur ? `<div id="hwlist">${pager}<h2 class="hwh">Part ${cur.part}</h2>${cur.groups.map(g => {
+        const cards = g.list.map(e => editor(e, sheet.notes[e.key] || {}, cur.part)).join("");
+        if (cur.part === 5) return cards;
+        return `<div class="exgrid two"><section class="card pass"><div class="qh">Bài đọc — câu ${g.item.range.join("–")}</div>${g.item.docs.map(d => ctx.docHtml(d, g.list.map(e => e.q.n), cur.part)).join("")}
           <label class="hwl">Dịch bài đọc</label>${area(`data-pass="${esc(g.item.id)}"`, sheet.passages[g.item.id], "Dịch toàn bộ bài đọc", 6)}</section><div>${cards}</div></div>`;
-      }).join("")}`).join("")}
+      }).join("")}${pager}</div>` : ""}
       <div class="exfoot"><button class="btn pri" id="hwpdf"${count ? "" : " disabled"}>Xuất PDF</button></div>
-      <p class="hint">Ghi chú được tự lưu trên trình duyệt này.${wrong.length ? ` <button class="btn sm ghost" id="hwwrong">Thêm ${wrong.length} câu đang sai trong Luyện đề</button>` : ""}</p></div>`;
+      <p class="hint">Ghi chú được tự lưu trên trình duyệt này.${wrong.length ? ` <button class="btn sm ghost" id="hwwrong">Thêm ${wrong.length} câu đang sai trong Luyện đề</button>` : ""}</p>
+      <p class="hint">Phím tắt khi không gõ chữ: <kbd>h</kbd>/<kbd>l</kbd> trang trước/sau · <kbd>g</kbd> lên đầu · <kbd>G</kbd> xuống cuối.</p>
+      <div class="hwjump"><button id="hwtop" aria-label="Lên đầu" title="Lên đầu (g)">↑</button><button id="hwend" aria-label="Xuống cuối" title="Xuống cuối (G)">↓</button></div></div>`;
     bind(test, sheet);
   }
 
@@ -147,7 +171,7 @@
     $("#hwtest").onchange = e => { data.test = e.target.value; again(); };
     $("#hwname").oninput = e => { data.name = e.target.value; save(); };
     $("#hwcls").oninput = e => { data.cls = e.target.value; save(); };
-    const toggle = k => { const i = sheet.sel.indexOf(k); i < 0 ? sheet.sel.push(k) : sheet.sel.splice(i, 1); again(); };
+    const toggle = k => { const i = sheet.sel.indexOf(k); if (i < 0) { sheet.sel.push(k); goKey = k; } else sheet.sel.splice(i, 1); again(); };
     each("[data-n]", b => b.onclick = () => toggle(b.dataset.n));
     each("[data-drop]", b => b.onclick = () => toggle(b.dataset.drop)); /* ghi chú vẫn giữ, chọn lại là thấy */
     if ($("#hwclear")) $("#hwclear").onclick = () => { if (confirm("Bỏ chọn tất cả câu? Ghi chú vẫn được giữ.")) { sheet.sel = []; again(); } };
@@ -160,6 +184,7 @@
         if (!k) { miss.push(n); continue; }
         if (!sheet.sel.includes(k)) sheet.sel.push(k);
         if (pick) note(k).pick = pick;
+        if (!goKey) goKey = k;
       }
       again();
       if (miss.length) ctx.toast(`Bộ đề này không có câu ${miss.join(", ")}.`);
@@ -181,7 +206,27 @@
     });
     each("[data-addsyn]", b => b.onclick = () => { const n = note(b.dataset.addsyn); if (!n.syn || !n.syn.length) n.syn = [["", ""]]; n.syn.push(["", ""]); again(); });
     each("[data-pass]", el => el.oninput = () => { sheet.passages[el.dataset.pass] = el.value; save(); });
+    $("#hwpick").ontoggle = e => { showPick = e.target.open; };
+    each("[data-go]", b => b.onclick = () => turn(+b.dataset.go));
+    $("#hwtop").onclick = () => key("g");
+    $("#hwend").onclick = () => key("G");
     if ($("#hwpdf")) $("#hwpdf").onclick = () => exportPDF(test, sheet);
+  }
+
+  function turn(i) {
+    if (i < 0 || i >= total) return;
+    page = i; render(main, ctx);
+    const l = main.querySelector("#hwlist");
+    if (l) l.scrollIntoView();
+  }
+  function key(k) {
+    if (!main) return false;
+    if (k === "h" || k === "ArrowLeft") turn(page - 1);
+    else if (k === "l" || k === "ArrowRight") turn(page + 1);
+    else if (k === "g") window.scrollTo({ top: 0 });
+    else if (k === "G") window.scrollTo({ top: document.documentElement.scrollHeight });
+    else return false;
+    return true;
   }
 
   async function exportPDF(test, sheet) {
@@ -200,7 +245,7 @@
     window.print();
   }
 
-  const api = { questions, grouped, unfinished, parseQuick, report, render };
+  const api = { questions, grouped, paginate, unfinished, parseQuick, report, render, key };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Homework = api;
 })(typeof window !== "undefined" ? window : globalThis);
