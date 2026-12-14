@@ -263,6 +263,7 @@ html{scrollbar-gutter:stable}
 <div class="toast" id="toast"></div>
 
 <script src="vocab.js"></script>
+<script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="bank.js" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
@@ -443,11 +444,11 @@ function renderDetail(){
   <h2>${esc(v.w)} ${canSpeak?`<button class="iconbtn" data-say="${esc(v.w)}" aria-label="Phát âm" title="Phát âm">🔊</button>`:""}</h2>
   ${v.ip?`<div class="ipa" style="margin:-4px 0 8px;font-size:16px">${ipa(v)} <span style="font-size:12px">· Anh–Mỹ</span></div>`:""}
   <div class="vi-big">${esc(v.vi)}</div>
-  <div class="sec"><h4>Định nghĩa (English)</h4><div>${esc(v.df)}</div></div>
+  ${v.df?`<div class="sec"><h4>Định nghĩa (English)</h4><div>${esc(v.df)}</div></div>`:""}
   <div class="sec"><h4>Từ đồng nghĩa</h4><div class="tags">${v.syn.map(synChip).join("")||"—"}</div></div>
   <div class="sec"><h4>Ví dụ</h4><div class="ex"><div class="en">${hl(v,v.ex)} ${canSpeak?`<button class="iconbtn" style="width:28px;height:28px;font-size:13px" data-say="${esc(v.ex)}" aria-label="Đọc câu">🔊</button>`:""}</div><div class="vn">${esc(v.exvi)}</div></div></div>
-  <div class="sec"><h4>Cụm từ thường đi kèm (collocations)</h4><div class="tags">${v.col.map(c=>`<span class="chip btnlike" style="cursor:default">${esc(c)}</span>`).join("")}</div></div>
-  <div class="sec"><h4>Họ từ (word family)</h4><div>${esc(v.fam)}</div></div>
+  ${v.col.length?`<div class="sec"><h4>Cụm từ thường đi kèm (collocations)</h4><div class="tags">${v.col.map(c=>`<span class="chip btnlike" style="cursor:default">${esc(c)}</span>`).join("")}</div></div>`:""}
+  ${v.fam?`<div class="sec"><h4>Họ từ (word family)</h4><div>${esc(v.fam)}</div></div>`:""}
   <div class="sec"><h4>Thông tin</h4><div class="vi" style="color:var(--mute)">Xuất hiện <b style="color:var(--ink)">${v.f}</b> lần trong tài liệu · Luyện tập: đúng ${s.c||0}, sai ${s.x||0} · Chuỗi đúng liên tiếp ${s.streak||0}</div></div>
   <div class="actions">
     <button class="btn ${S.known.has(v.id)?"pri":""}" data-act="known">${S.known.has(v.id)?"✓ Đã thuộc":"Đánh dấu đã thuộc"}</button>
