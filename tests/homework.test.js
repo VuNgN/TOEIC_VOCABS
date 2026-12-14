@@ -1,0 +1,34 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const H = require('../homework.js');
+
+const q = n => ({ n, q: `Question ${n} <b>`, o: ['alpha', 'beta', 'gamma', 'delta'], a: 1, e: '' });
+const BANK = [
+  { id: 'p7', test: '2023-2', part: 7, range: [147, 148], docs: [{ label: 'E-mail', blocks: ['Dear <all>'] }], qs: [q(147), q(148)] },
+  { id: 'p5', test: '2023-2', part: 5, range: [101, 101], docs: [], qs: [q(101)] },
+  { id: 'other', test: 1, part: 5, range: [101, 101], docs: [], qs: [q(101)] },
+];
+test('questions of one test, ordered by part then number', () => {
+  assert.deepStrictEqual(H.questions(BANK, '2023-2').map(x => x.key), ['p5#101', 'p7#147', 'p7#148']);
+});
+test('only picked questions, grouped by part and passage', () => {
+  const g = H.grouped(BANK, '2023-2', ['p7#148', 'p5#101', 'gone#1']);
+  assert.deepStrictEqual(g.map(p => [p.part, p.groups.map(x => [x.item.id, x.list.map(e => e.q.n)])]), [[5, [['p5', [101]]]], [7, [['p7', [148]]]]]);
+});
+const sheet = { sel: ['p5#101', 'p7#147', 'p7#148'], notes: {
+  'p5#101': { pick: 'A', note: 'chia thì <sai>', tq: 'Dịch câu' },
+  'p7#147': { syn: [['alpha', 'first'], ['', '']], to: ['một', '', '', ''], spoken: true },
+}, passages: { p7: 'Kính gửi' } };
+test('report has each part, the passage once, notes and marks, all escaped', () => {
+  const h = H.report(BANK, '2023-2', sheet, { name: 'An & Bình', cls: '', date: '14/12/2026' });
+  assert.ok(h.indexOf('Part 5') < h.indexOf('Part 7'));
+  assert.ok(!h.includes('Part 6'));
+  assert.strictEqual(h.split('Dear &lt;all&gt;').length, 2);
+  for (const s of ['An &amp; Bình', 'chia thì &lt;sai&gt;', 'Dịch câu', 'alpha', 'first', 'một', 'Kính gửi', 'Đã dịch to', '14/12/2026']) assert.ok(h.includes(s), s);
+  assert.ok(!h.includes('<b>') || !h.includes('Question 101 <b>'));
+  assert.ok(/class="right"[^>]*>.*?\(B\)/.test(h) && /class="wrong"[^>]*>.*?\(A\)/.test(h));
+  assert.strictEqual(h.split('class="syn"').length, 2);
+});
+test('unfinished questions are those without any note', () => {
+  assert.deepStrictEqual(H.unfinished(BANK, '2023-2', sheet), [148]);
+});

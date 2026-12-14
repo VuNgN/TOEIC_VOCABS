@@ -1,0 +1,176 @@
+/* Tab "Bài tập": chọn câu làm sai, tự ghi chú theo yêu cầu của cô giáo, xuất PDF để nộp.
+   Part 5, 6: ghi lỗi ngữ pháp + dịch lại câu. Part 7: từ đồng nghĩa đáp án ↔ dẫn chứng + dịch câu hỏi, đáp án, bài đọc. */
+(function (root) {
+  "use strict";
+  const LET = "ABCD", KEY = "toeic-homework-v1";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const testName = t => `Test ${t}`;
+
+  function questions(bank, test) {
+    const out = [];
+    for (const item of bank) if (String(item.test) === String(test))
+      for (const q of item.qs) out.push({ key: item.id + "#" + q.n, item, q });
+    return out.sort((a, b) => a.item.part - b.item.part || a.q.n - b.q.n);
+  }
+  function grouped(bank, test, sel) {
+    const want = new Set(sel), parts = [];
+    for (const e of questions(bank, test)) {
+      if (!want.has(e.key)) continue;
+      let p = parts[parts.length - 1];
+      if (!p || p.part !== e.item.part) parts.push(p = { part: e.item.part, groups: [] });
+      let g = p.groups[p.groups.length - 1];
+      if (!g || g.item !== e.item) p.groups.push(g = { item: e.item, list: [] });
+      g.list.push(e);
+    }
+    return parts;
+  }
+  const filled = v => Array.isArray(v) ? v.some(filled) : typeof v === "string" ? v.trim() !== "" : v === true;
+  const written = n => !!n && ["note", "sent", "tq", "to", "syn", "spoken"].some(k => filled(n[k]));
+  function unfinished(bank, test, sheet) {
+    return grouped(bank, test, sheet.sel).flatMap(p => p.groups.flatMap(g => g.list))
+      .filter(e => !written(sheet.notes[e.key])).map(e => e.q.n);
+  }
+
+  function passageHTML(item) {
+    return item.docs.map(d => `<div class="doc"><div class="dl">${esc(d.label)}</div>${d.blocks.map(b => {
+      if (typeof b === "string") return `<p>${esc(b).replace(/\n/g, "<br>")}</p>`;
+      if (b.img) return `<img src="${esc(b.img)}" alt="${esc(d.label)}">`;
+      const rows = b.hdr || b.table || [];
+      return `${b.title ? `<p><b>${esc(b.title)}</b></p>` : ""}<table>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;
+    }).join("")}</div>`).join("");
+  }
+  const line = (label, text) => filled(text || "") ? `<div class="ln"><span class="lb">${label}</span><span>${esc(text.trim()).replace(/\n/g, "<br>")}</span></div>` : "";
+
+  function cardHTML(e, n, part) {
+    const opts = e.q.o.map((o, i) => {
+      const right = i === e.q.a, wrong = !right && n.pick === LET[i];
+      const tr = part === 7 && n.to && n.to[i] ? `<div class="tr">→ ${esc(n.to[i])}</div>` : "";
+      return `<li class="${right ? "right" : wrong ? "wrong" : ""}"><b>(${LET[i]})</b> ${esc(o)}${right ? " <em>✓ đáp án đúng</em>" : wrong ? " <em>✗ em chọn</em>" : ""}${tr}</li>`;
+    }).join("");
+    const syn = (n.syn || []).filter(r => filled(r));
+    return `<article><h4>Câu ${e.q.n}</h4>${e.q.q ? `<div class="stem">${esc(e.q.q)}</div>` : ""}<ul>${opts}</ul>
+      ${line("Câu trong bài", n.sent)}${line(part === 7 ? "Dịch câu hỏi" : "Dịch câu", n.tq)}${line(part === 7 ? "Ghi chú" : "Lỗi ngữ pháp", n.note)}
+      ${syn.length ? `<table class="syn"><tr><th>Trong đáp án / câu hỏi</th><th>Dẫn chứng trong bài đọc</th></tr>${syn.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>` : ""}
+      ${n.spoken ? `<div class="spoken">☑ Đã dịch to</div>` : ""}</article>`;
+  }
+
+  function report(bank, test, sheet, who) {
+    const parts = grouped(bank, test, sheet.sel);
+    const sum = parts.map(p => `<tr><th>Part ${p.part}</th><td>${p.groups.flatMap(g => g.list).map(e => e.q.n).join(", ")}</td><td>${p.groups.reduce((s, g) => s + g.list.length, 0)} câu</td></tr>`).join("");
+    return `<header><h1>Chữa bài TOEIC Reading — ${esc(testName(test))}</h1>
+      <div class="who">${who.name ? `Học viên: <b>${esc(who.name)}</b>` : ""}${who.cls ? ` · Lớp: <b>${esc(who.cls)}</b>` : ""} · Ngày: ${esc(who.date)}</div>
+      <table class="sum">${sum}</table></header>` + parts.map(p => `<section><h2>Part ${p.part}</h2>${p.groups.map(g => {
+      const tp = (sheet.passages || {})[g.item.id] || "";
+      const pass = g.item.part === 5 ? "" : `<div class="pass"><h3>Bài đọc — câu ${g.item.range.join("–")}</h3>${passageHTML(g.item)}${line("Dịch bài đọc", tp)}</div>`;
+      return pass + g.list.map(e => cardHTML(e, sheet.notes[e.key] || {}, p.part)).join("");
+    }).join("")}</section>`).join("");
+  }
+
+  /* ---------- giao diện ---------- */
+  let data = null, ctx = null, main = null;
+  function load() {
+    if (data) return data;
+    try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    return data = Object.assign({ name: "", cls: "", test: "", sheets: {} }, data);
+  }
+  let timer;
+  function save() {
+    clearTimeout(timer);
+    timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { ctx.toast("Không lưu được ghi chú trên trình duyệt này."); } }, 250);
+  }
+  const sheetOf = t => data.sheets[t] || (data.sheets[t] = { sel: [], notes: {}, passages: {} });
+
+  const area = (attrs, val, ph, rows) => `<textarea ${attrs} rows="${rows || 2}" placeholder="${esc(ph)}">${esc(val || "")}</textarea>`;
+  function editor(e, n, part) {
+    const k = `data-k="${esc(e.key)}"`;
+    const syn = (n.syn && n.syn.length ? n.syn : [["", ""]]);
+    return `<section class="card qcard hwq"><div class="qh">Câu ${e.q.n} · Part ${part}<button class="btn sm ghost" data-drop="${esc(e.key)}">Bỏ câu này</button></div>
+      ${e.q.q ? `<div class="qs">${esc(e.q.q)}</div>` : ""}
+      <div class="hwopts">${e.q.o.map((o, i) => `<button class="choice${i === e.q.a ? " right" : n.pick === LET[i] ? " wrong" : ""}" ${k} data-pick="${LET[i]}" title="Bấm để đánh dấu đáp án em đã chọn"><span class="ltr">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+      <p class="hint">Bấm vào đáp án bạn đã chọn sai (nếu muốn ghi vào bài).</p>
+      ${part === 6 ? area(`${k} data-f="sent"`, n.sent, "Câu chứa chỗ trống (chép từ bài)") : ""}
+      ${part === 7 ? `<label class="hwl">Từ đồng nghĩa: đáp án ↔ dẫn chứng</label>${syn.map((r, i) => `<div class="hwsyn"><input ${k} data-syn="${i}" data-c="0" value="${esc(r[0])}" placeholder="Trong đáp án / câu hỏi"><span>↔</span><input ${k} data-syn="${i}" data-c="1" value="${esc(r[1])}" placeholder="Trong bài đọc"></div>`).join("")}<button class="btn sm ghost" data-addsyn="${esc(e.key)}">+ Thêm cặp từ</button>
+        <label class="hwl">Dịch câu hỏi và đáp án</label>${area(`${k} data-f="tq"`, n.tq, "Dịch câu hỏi")}${e.q.o.map((o, i) => `<div class="hwto"><b>${LET[i]}</b><input ${k} data-to="${i}" value="${esc((n.to || [])[i] || "")}" placeholder="Dịch đáp án ${LET[i]}"></div>`).join("")}
+        ${area(`${k} data-f="note"`, n.note, "Ghi chú thêm (không bắt buộc)", 1)}`
+      : `<label class="hwl">Lỗi ngữ pháp</label>${area(`${k} data-f="note"`, n.note, "Sai ở đâu, điểm ngữ pháp nào")}<label class="hwl">Dịch câu</label>${area(`${k} data-f="tq"`, n.tq, "Dịch lại cả câu")}`}
+      <label class="opt hwsp"><input type="checkbox" ${k} data-f="spoken"${n.spoken ? " checked" : ""}> Đã dịch to</label></section>`;
+  }
+
+  function render(el, context) {
+    main = el; ctx = context; load();
+    const bank = ctx.bank;
+    if (!bank.length) {
+      main.innerHTML = `<div class="ex-wrap"><div class="card empty">Chưa có đề trên thiết bị này.<p><button class="btn pri" id="hwkho">Mở Kho đề để tải đề</button></p></div></div>`;
+      main.querySelector("#hwkho").onclick = ctx.openKho;
+      return;
+    }
+    const tests = [...new Set(bank.map(i => String(i.test)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const test = tests.includes(data.test) ? data.test : tests[0];
+    data.test = test;
+    const sheet = sheetOf(test), sel = new Set(sheet.sel), all = questions(bank, test), parts = grouped(bank, test, sheet.sel);
+    const count = parts.reduce((s, p) => s + p.groups.reduce((a, g) => a + g.list.length, 0), 0);
+    const wrong = all.filter(e => { const s = ctx.stats[e.key]; return s && s.last === false; });
+    main.innerHTML = `<div class="ex-wrap hw"><section class="card hwhead">
+        <div class="hwrow"><label>Bộ đề <select id="hwtest">${tests.map(t => `<option value="${esc(t)}"${t === test ? " selected" : ""}>${esc(testName(t))}</option>`).join("")}</select></label>
+          <label>Họ tên <input id="hwname" value="${esc(data.name)}"></label><label>Lớp <input id="hwcls" value="${esc(data.cls)}"></label></div>
+        <p class="hwl">Chọn các câu làm sai</p>
+        ${[5, 6, 7].map(p => { const l = all.filter(e => e.item.part === p); return l.length ? `<div class="hwpart"><b>Part ${p}</b><div class="hwnums">${l.map(e => `<button data-n="${esc(e.key)}" aria-pressed="${sel.has(e.key)}">${e.q.n}</button>`).join("")}</div></div>` : ""; }).join("")}
+        <div class="hwrow"><span>Đã chọn <b>${count}</b> câu</span>${wrong.length ? `<button class="btn sm" id="hwwrong">Lấy ${wrong.length} câu đang sai trong Luyện đề</button>` : ""}${count ? `<button class="btn sm ghost" id="hwclear">Bỏ chọn hết</button>` : ""}</div>
+      </section>
+      ${parts.map(p => `<h2 class="hwh">Part ${p.part}</h2>${p.groups.map(g => {
+        const cards = g.list.map(e => editor(e, sheet.notes[e.key] || {}, p.part)).join("");
+        if (p.part === 5) return cards;
+        return `<div class="exgrid two"><section class="card pass"><div class="qh">Bài đọc — câu ${g.item.range.join("–")}</div>${g.item.docs.map(d => ctx.docHtml(d, g.list.map(e => e.q.n), p.part)).join("")}
+          <label class="hwl">Dịch bài đọc</label>${area(`data-pass="${esc(g.item.id)}"`, sheet.passages[g.item.id], "Dịch toàn bộ bài đọc", 6)}</section><div>${cards}</div></div>`;
+      }).join("")}`).join("")}
+      <div class="exfoot"><button class="btn pri" id="hwpdf"${count ? "" : " disabled"}>Xuất PDF</button></div>
+      <p class="hint">Ghi chú được tự lưu trên trình duyệt này.</p></div>`;
+    bind(test, sheet);
+  }
+
+  function bind(test, sheet) {
+    const $ = s => main.querySelector(s), each = (s, f) => main.querySelectorAll(s).forEach(f);
+    const again = () => { save(); render(main, ctx); };
+    const note = k => sheet.notes[k] || (sheet.notes[k] = {});
+    $("#hwtest").onchange = e => { data.test = e.target.value; again(); };
+    $("#hwname").oninput = e => { data.name = e.target.value; save(); };
+    $("#hwcls").oninput = e => { data.cls = e.target.value; save(); };
+    const toggle = k => { const i = sheet.sel.indexOf(k); i < 0 ? sheet.sel.push(k) : sheet.sel.splice(i, 1); again(); };
+    each("[data-n]", b => b.onclick = () => toggle(b.dataset.n));
+    each("[data-drop]", b => b.onclick = () => toggle(b.dataset.drop)); /* ghi chú vẫn giữ, chọn lại là thấy */
+    if ($("#hwclear")) $("#hwclear").onclick = () => { if (confirm("Bỏ chọn tất cả câu? Ghi chú vẫn được giữ.")) { sheet.sel = []; again(); } };
+    if ($("#hwwrong")) $("#hwwrong").onclick = () => {
+      for (const e of questions(ctx.bank, test)) { const s = ctx.stats[e.key]; if (s && s.last === false && !sheet.sel.includes(e.key)) sheet.sel.push(e.key); }
+      again();
+    };
+    each("[data-pick]", b => b.onclick = () => { const n = note(b.dataset.k); n.pick = n.pick === b.dataset.pick ? "" : b.dataset.pick; again(); });
+    each("[data-f]", el => el.oninput = el.onchange = () => { note(el.dataset.k)[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value; save(); });
+    each("[data-to]", el => el.oninput = () => { const n = note(el.dataset.k); (n.to || (n.to = ["", "", "", ""]))[+el.dataset.to] = el.value; save(); });
+    each("[data-syn]", el => el.oninput = () => {
+      const n = note(el.dataset.k), s = n.syn || (n.syn = []);
+      for (let i = 0; i <= +el.dataset.syn; i++) if (!s[i]) s[i] = ["", ""];
+      s[+el.dataset.syn][+el.dataset.c] = el.value; save();
+    });
+    each("[data-addsyn]", b => b.onclick = () => { const n = note(b.dataset.addsyn); if (!n.syn || !n.syn.length) n.syn = [["", ""]]; n.syn.push(["", ""]); again(); });
+    each("[data-pass]", el => el.oninput = () => { sheet.passages[el.dataset.pass] = el.value; save(); });
+    if ($("#hwpdf")) $("#hwpdf").onclick = () => exportPDF(test, sheet);
+  }
+
+  async function exportPDF(test, sheet) {
+    const todo = unfinished(ctx.bank, test, sheet);
+    if (todo.length && !confirm(`Còn ${todo.length} câu chưa ghi chú (${todo.join(", ")}). Vẫn xuất PDF?`)) return;
+    let box = document.getElementById("hwreport");
+    if (!box) { box = document.createElement("div"); box.id = "hwreport"; document.body.appendChild(box); }
+    box.innerHTML = report(ctx.bank, test, sheet, { name: data.name.trim(), cls: data.cls.trim(), date: new Date().toLocaleDateString("vi-VN") });
+    await Promise.all([...box.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+    const old = document.title;
+    document.title = ["Chua bai", testName(test), data.name.trim()].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]/g, "-");
+    document.body.classList.add("hwprinting");
+    window.addEventListener("afterprint", () => { document.title = old; document.body.classList.remove("hwprinting"); }, { once: true });
+    window.print();
+  }
+
+  const api = { questions, grouped, unfinished, report, render };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Homework = api;
+})(typeof window !== "undefined" ? window : globalThis);

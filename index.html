@@ -240,6 +240,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 /* chừa sẵn chỗ cho thanh cuộn để trang không xê ngang khi đổi tab */
 html{scrollbar-gutter:stable}
 </style>
+<link rel="stylesheet" href="homework.css?v=1">
 </head>
 <body>
 <div class="wrap">
@@ -268,6 +269,7 @@ html{scrollbar-gutter:stable}
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="exambank.js?v=2" onerror="void 0"></script>
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
+<script src="homework.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
@@ -1187,7 +1189,11 @@ function rebuildBank(){
   if(S.excfg.test&&BANK.length&&!BANK.some(i=>String(i.test)===String(S.excfg.test)))S.excfg.test="";
   if(S.exq&&!BANK.includes(S.exq.it))S.exq=null;
 }
+function renderHomework(){
+  Homework.render($("#main"),{bank:BANK,stats:S.ex.stats,toast,docHtml,openKho:()=>{KHO.open=true;setTab("exam")}});
+}
 function refreshExam(){
+  if(S.tab==="hw"){if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))renderHomework();return}
   if(S.tab!=="exam")return;
   if(S.exq&&!S.exq.done&&Object.keys(S.exq.sel).length)return; /* đang làm dở thì không vẽ lại */
   renderExam();
@@ -1334,9 +1340,10 @@ function setTab(t){
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
   renderHead();
   if(showListen(t))return;
-  if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="stats")renderStats();else if(t==="rank")renderRank();else renderQuiz();
+  if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="stats")renderStats();else if(t==="rank")renderRank();else renderQuiz();
 }
 {const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="exam";b.setAttribute("aria-selected","false");b.textContent="Luyện đề";$("#tabs").appendChild(b)}
+if(window.Homework){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="hw";b.setAttribute("aria-selected","false");b.textContent="Bài tập";$("#tabs").appendChild(b)}
 for(const[k,l]of[["listen","Chữa nghe"],["stats","Thống kê"],["rank","Xếp hạng"]]){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab=k;b.setAttribute("aria-selected","false");b.textContent=l;$("#tabs").appendChild(b)}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
 document.addEventListener("keydown",e=>{
