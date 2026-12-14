@@ -202,6 +202,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .toast.on{opacity:1}
 
 /* exam */
+.pageimg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
 .ex-wrap{max-width:1040px;margin:0 auto}
 .seg{display:inline-flex;background:var(--soft);padding:4px;border-radius:11px;gap:2px}
 .seg button{border:0;background:none;padding:7px 16px;border-radius:8px;font-weight:600;color:var(--mute)}
@@ -265,6 +266,7 @@ html{scrollbar-gutter:stable}
 <script src="vocab.js"></script>
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="bank.js" onerror="void 0"></script>
+<script src="exambank.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
@@ -278,6 +280,7 @@ const byWord=new Map(V.map(v=>[v.w.toLowerCase(),v]));
 
 /* ---------- state ---------- */
 const BANK=window.BANK||[];
+const BUILTIN=BANK.length; /* đề người dùng nạp được nối vào sau, giữ nguyên thứ tự câu có sẵn */
 const S={ex:{stats:{},seen:{}},excfg:{part:5,mode:"rand",test:"",all:false},exq:null,exsess:{c:0,x:0},sel:new Set(),known:new Set(),star:new Set(),stats:{},srs:{},srsDay:{d:0,n:0},tab:"list",
   f:{q:"",cat:"",tier:"",status:"",sort:"freq"},cur:0,page:0,lcfg:{size:30},game:{xp:0,streak:0,best:0,last:0,dayD:0,dayN:0,freeze:0},gain:null,open:null,
   fc:null,qz:null,qcfg:{src:"sel",modes:["en2vi","vi2en","cloze","syn","type"],n:10},fcfg:{src:"all",dir:"en2vi",shuffle:false,mode:"srs",newPerDay:10}};
@@ -1100,7 +1103,8 @@ function docHtml(d,active,part){
       let t=b;
       if(d.label==="Online chat"&&t.includes("\n")){const [h,...r]=t.split("\n");out+=`<p><b>${esc(h)}</b><br>${f(r.join("\n"))}</p>`}
       else out+=`<p>${f(t).replace(/\n/g,"<br>")}</p>`;
-    }else if(b.hdr){out+=`<table class="hdrtbl">${b.hdr.map(([k,v])=>`<tr><td>${esc(k)}:</td><td>${esc(v)}</td></tr>`).join("")}</table>`}
+    }else if(b.img){out+=`<img class="pageimg" src="${esc(b.img)}" alt="${esc(d.label)}">`}
+    else if(b.hdr){out+=`<table class="hdrtbl">${b.hdr.map(([k,v])=>`<tr><td>${esc(k)}:</td><td>${esc(v)}</td></tr>`).join("")}</table>`}
     else if(b.table){out+=`${b.title?`<div class="dtitle">${esc(b.title)}</div>`:""}<table class="dtable"><thead><tr>${b.table[0].map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${b.table.slice(1).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
   }
   return out+"</div>";
@@ -1109,7 +1113,7 @@ function renderExam(){
   const c=S.excfg;
   if(!BANK.length){$("#main").innerHTML=`<div class="card empty">Chưa có ngân hàng câu hỏi trong bản này.</div>`;return}
   const counts={5:0,6:0,7:0};BANK.forEach(it=>counts[it.part]+=it.qs.length);
-  const tests=[...new Set(BANK.map(i=>i.test))].sort((a,b)=>a-b);
+  const tests=[...new Set(BANK.map(i=>i.test))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
   if(!S.exq)drawExam();
   const q=S.exq;
   const sess=S.exsess,tot=sess.c+sess.x;
@@ -1118,6 +1122,7 @@ function renderExam(){
     <select id="exmode" aria-label="Cách chọn câu"><option value="rand"${c.mode==="rand"?" selected":""}>Ngẫu nhiên (không lặp trong vòng)</option><option value="new"${c.mode==="new"?" selected":""}>Ưu tiên câu chưa làm</option><option value="wrong"${c.mode==="wrong"?" selected":""}>Chỉ câu đang sai</option></select>
     ${tests.length>1?`<select id="extest"><option value="">Mọi đề</option>${tests.map(t=>`<option value="${t}"${String(c.test)===String(t)?" selected":""}>Test ${t}</option>`).join("")}</select>`:""}
     ${c.part!==5?`<label class="opt" style="padding:5px 10px"><input type="checkbox" id="exall" ${c.all?"checked":""}> Hiện cả nhóm câu của đoạn</label>`:""}
+    <button class="btn sm ghost" id="eximport">Nạp đề từ file</button>${BANK.length>BUILTIN?`<button class="btn sm ghost" id="exunload">Gỡ đề đã nạp</button>`:""}<input type="file" id="exfile" accept=".json,application/json" hidden>
     <span class="grow"></span>
     <span style="color:var(--mute);font-size:13px">Phiên này: <b style="color:var(--ink)">${sess.c}/${tot}</b>${tot?` (${Math.round(sess.c/tot*100)}%)`:""} <button class="btn sm ghost" id="exreset">Đặt lại</button></span>
   </section>`;
@@ -1139,12 +1144,12 @@ function renderExam(){
     });
     html+=`</div>`;
     if(q.done){const ok=picked===qq.a;
-      html+=`<div class="fb ${ok?"ok":"no"}"><b class="t">${ok?"Chính xác!":"Chưa đúng."}${ok?"":" Đáp án đúng: ("+LET[qq.a]+") "+esc(qq.o[qq.a])}</b><div><b>Giải thích:</b> ${esc(qq.e)}</div></div>`}
+      html+=`<div class="fb ${ok?"ok":"no"}"><b class="t">${ok?"Chính xác!":"Chưa đúng."}${ok?"":" Đáp án đúng: ("+LET[qq.a]+") "+esc(qq.o[qq.a])}</b>${qq.e?`<div><b>Giải thích:</b> ${esc(qq.e)}</div>`:""}</div>`}
     html+=`</section>`;
   }
   const allAns=q.picks.every(i=>q.sel[it.qs[i].n]!==undefined);
   html+=`<div class="exfoot">${q.done?`<button class="btn pri" id="exnext">Tiếp tục → (Enter)</button>`:`<button class="btn pri" id="exsubmit" ${allAns?"":"disabled"}>Nộp đáp án (Enter)</button>`}</div>
-   <p class="disc">Đáp án và giải thích do Claude tự giải từ đề (PDF không kèm đáp án). Có thể có sai sót — nếu thấy đáp án lạ, hãy đối chiếu với đáp án chính thức.</p></div></div></div>`;
+   <p class="disc">${it.imported?"Đáp án lấy từ bộ đề bạn đã nạp. Câu hỏi được quét từ bản PDF nên có thể sai chính tả.":"Đáp án và giải thích do Claude tự giải từ đề (PDF không kèm đáp án). Có thể có sai sót — nếu thấy đáp án lạ, hãy đối chiếu với đáp án chính thức."}</p></div></div></div>`;
   html+=`<p class="disc copyright">© Các câu hỏi và đoạn văn trong phần Luyện đề thuộc bản quyền của <b>ETS (Educational Testing Service)</b>, trích từ sách ETS TOEIC Reading. Chỉ dùng cho mục đích tự học cá nhân, phi thương mại. TOEIC là nhãn hiệu đã đăng ký của ETS. Trang này không liên kết với hay được ETS bảo trợ.</p>`;
   $("#main").innerHTML=html;bindExamBar();
   document.querySelectorAll(".choice[data-q]").forEach(b=>b.onclick=()=>{if(S.exq.done)return;S.exq.sel[+b.dataset.q]=+b.dataset.k;renderExam()});
@@ -1157,6 +1162,42 @@ function bindExamBar(){
   const t=$("#extest");if(t)t.onchange=e=>{S.excfg.test=e.target.value;S.exq=null;save();renderExam()};
   const a=$("#exall");if(a)a.onchange=e=>{S.excfg.all=e.target.checked;S.exq=null;save();renderExam()};
   const r=$("#exreset");if(r)r.onclick=()=>{S.exsess={c:0,x:0};renderExam()};
+  const f=$("#exfile"),im=$("#eximport");if(im&&f){im.onclick=()=>f.click();f.onchange=()=>importBank(f.files[0])}
+  const un=$("#exunload");if(un)un.onclick=unloadBank;
+}
+/* Đề tự nạp chỉ nằm trên thiết bị này (IndexedDB), không đưa lên mạng. */
+function bankStore(mode,run){
+  return new Promise((res,rej)=>{const o=indexedDB.open("toeic-exam-bank",1);
+    o.onupgradeneeded=()=>o.result.createObjectStore("s");o.onerror=()=>rej(o.error);
+    o.onsuccess=()=>{const db=o.result,tx=db.transaction("s",mode),rq=run(tx.objectStore("s"));
+      tx.oncomplete=()=>{db.close();res(rq.result)};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error)}}});
+}
+function useImported(items){
+  BANK.length=BUILTIN;BANK.push(...items);
+  if(S.excfg.test&&!BANK.some(i=>String(i.test)===String(S.excfg.test)))S.excfg.test="";
+}
+async function importBank(file){
+  if(!file)return;
+  let data,items;
+  try{data=JSON.parse(await file.text());items=ExamBank.toItems(data)}
+  catch(e){toast(e instanceof SyntaxError?"File này không phải bộ đề.":e.message);return}
+  useImported(items);S.excfg.test=String(items[0].test);S.exq=null;save();
+  try{await bankStore("readwrite",s=>s.put(data,"bank"))}
+  catch(e){renderExam();toast("Đã nạp, nhưng trình duyệt không lưu được: tải lại trang sẽ phải nạp lại.");return}
+  renderExam();toast(`Đã nạp ${items.reduce((n,i)=>n+i.qs.length,0)} câu.`);
+}
+async function unloadBank(){
+  if(!confirm("Gỡ bộ đề đã nạp khỏi thiết bị này? Kết quả đã làm vẫn được giữ, nạp lại file là thấy."))return;
+  useImported([]);S.exq=null;save();
+  try{await bankStore("readwrite",s=>s.delete("bank"))}catch(e){}
+  renderExam();
+}
+async function restoreBank(){
+  if(!window.indexedDB||!window.ExamBank)return;
+  try{const data=await bankStore("readonly",s=>s.get("bank"));if(!data||BANK.length>BUILTIN)return;
+    const items=ExamBank.toItems(data);BANK.push(...items);
+    if(S.tab==="exam"&&!(S.exq&&Object.keys(S.exq.sel).length)){S.exq=null;renderExam()}
+  }catch(e){}
 }
 function submitExam(){
   const q=S.exq;if(!q||q.done)return;
@@ -1255,6 +1296,7 @@ document.addEventListener("keydown",e=>{
 function moveCur(){const p=Math.floor(S.cur/S.lcfg.size);if(p!==S.page){S.page=p;drawPage();updateBar()}document.querySelectorAll(".row").forEach(r=>r.classList.toggle("cur",+r.dataset.i===S.cur));const c=document.querySelector(".row.cur");c&&c.scrollIntoView({block:"nearest"})}
 
 setTab("list");
+restoreBank();
 })();
 </script>
 </body>
