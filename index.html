@@ -204,16 +204,6 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 /* exam */
 #kho{padding:14px 18px;margin-top:12px}#kho summary{cursor:pointer}
 .pageimg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
-.zm-bar{display:flex;gap:6px;align-items:center;margin:6px 0}
-.zm-bar span{flex:1}
-.zm-bar button{min-width:36px;height:32px;padding:0 10px;font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer}
-.zm-bar button:disabled{opacity:.4;cursor:default}
-.zm-box{overflow:auto;max-height:calc(100vh - 110px);cursor:grab}
-.zm-box.drag{cursor:grabbing;user-select:none}
-.zm-box img{max-width:none;margin:0 auto}
-dialog.zm-full{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0 10px;border:0;background:var(--card);color:var(--ink)}
-dialog.zm-full .zm{display:flex;flex-direction:column;height:100%}
-dialog.zm-full .zm-box{flex:1;max-height:none;min-height:0}
 .ex-wrap{max-width:1040px;margin:0 auto}
 .seg{display:inline-flex;background:var(--soft);padding:4px;border-radius:11px;gap:2px}
 .seg button{border:0;background:none;padding:7px 16px;border-radius:8px;font-weight:600;color:var(--mute)}
@@ -222,9 +212,35 @@ dialog.zm-full .zm-box{flex:1;max-height:none;min-height:0}
 .exbar select{padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .exbar .grow{flex:1}
 .exgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:920px){.exgrid.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
- .exgrid.two .pass{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
 .pass{padding:16px 18px}
+/* khung đọc Part 6, 7: bài đọc rộng nhất có thể, hai cột cuộn riêng */
+.exgrid.two{width:var(--rdw,100%);margin-inline:calc((100% - var(--rdw,100%)) / 2);gap:0;row-gap:10px;scroll-margin-top:8px}
+.exgrid.two>.pass{display:flex;flex-direction:column;min-width:0;min-height:0;height:68vh;height:68dvh;padding:0;overflow:hidden}
+.rd-bar{display:flex;gap:6px;align-items:center;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line)}
+.rd-bar b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;color:var(--mute);font-weight:600}
+.rd-bar button{min-width:34px;height:30px;padding:0 9px;font-size:13.5px;background:var(--card);border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+.rd-bar button:disabled{opacity:.4;cursor:default}
+.rd-scroll{flex:1;min-height:0;overflow:auto;padding:8px;overscroll-behavior:contain}
+.rd-scroll .docc{padding:8px;margin-bottom:8px}
+.rd-scroll .docc:has(.pageimg){padding:0;border:0;background:none;width:calc(100% * var(--z,1));min-width:0;margin-inline:auto}
+.rd-scroll .docc:has(.pageimg) .dl{position:sticky;left:0;width:max-content}
+.rd-scroll .docc p{font-size:calc(16px * var(--z,1))}
+.rd-scroll .docc table{font-size:calc(14px * var(--z,1))}
+.rd-scroll .pageimg{width:100%;cursor:grab}
+.rd-scroll.drag .pageimg{cursor:grabbing;user-select:none}
+.rd-split{display:none}
+.rd-side{min-width:0}
+@media(min-width:920px){
+ .exgrid.two{grid-template-columns:minmax(0,1fr) 12px var(--rdq,420px);grid-template-rows:minmax(0,1fr);height:calc(100vh - 16px);height:calc(100dvh - 16px);min-height:460px}
+ .exgrid.two>.pass{height:auto}
+ .exgrid.two>.rd-side{overflow:auto;min-height:0;overscroll-behavior:contain}
+ .rd-split{display:block;cursor:col-resize;position:relative;touch-action:none}
+ .rd-split::after{content:"";position:absolute;left:4px;top:calc(50% - 28px);width:4px;height:56px;border-radius:4px;background:var(--line)}
+ .rd-split:hover::after,.rd-split.drag::after,.rd-split:focus-visible::after{background:var(--acc)}
+}
+.exgrid.two.rd-focus{position:fixed;inset:0;z-index:30;width:auto;height:auto;margin:0;min-height:0;padding:8px;background:var(--bg)}
+@media(max-width:919px){.exgrid.two.rd-focus{grid-template-rows:55% minmax(0,1fr)}.exgrid.two.rd-focus>.pass{height:auto}.exgrid.two.rd-focus>.rd-side{overflow:auto;min-height:0}}
+body.rd-lock{overflow:hidden}
 .docc{border:1px solid var(--line);border-radius:11px;padding:12px 14px;background:var(--bg);margin-bottom:10px}
 .docc:last-child{margin-bottom:0}
 .docc .dl{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600;margin-bottom:6px}
@@ -250,7 +266,7 @@ dialog.zm-full .zm-box{flex:1;max-height:none;min-height:0}
 /* chừa sẵn chỗ cho thanh cuộn để trang không xê ngang khi đổi tab */
 html{scrollbar-gutter:stable}
 </style>
-<link rel="stylesheet" href="homework.css?v=3">
+<link rel="stylesheet" href="homework.css?v=4">
 </head>
 <body>
 <div class="wrap">
@@ -279,9 +295,9 @@ html{scrollbar-gutter:stable}
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="exambank.js?v=2" onerror="void 0"></script>
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
-<script src="homework.js?v=4" onerror="void 0"></script>
+<script src="homework.js?v=5" onerror="void 0"></script>
 <script src="sync.js?v=1" onerror="void 0"></script>
-<script src="imgzoom.js?v=1" onerror="void 0"></script>
+<script src="reader.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
@@ -1366,7 +1382,7 @@ function submitExam(){
   }
   save();renderHead();renderExam();const L1=lvOf(S.game.xp);if(L1>L0)toast(`🎉 Cây lên cấp ${L1}!`+(stageOf(L1)>stageOf(L0)?` Giờ là “${STAGES[stageOf(L1)][1]}”`:""));
 }
-function nextExam(){S.gain=null;S.exq=null;renderExam();window.scrollTo({top:0})}
+function nextExam(){S.gain=null;S.exq=null;renderExam();const g=$("#main .exgrid.two");g?g.scrollIntoView():window.scrollTo({top:0})}
 
 /* ---------- tabs & keys ---------- */
 /* Tab "Chữa nghe" là listening.html trong khung riêng: giữ nguyên bài đang chữa khi chuyển tab, không đụng phím/CSS của sổ tay. */

@@ -88,7 +88,7 @@
   }
 
   /* ---------- giao diện ---------- */
-  let data = null, ctx = null, main = null, page = 0, pageTest = null, showPick = null, goKey = null, total = 0;
+  let data = null, ctx = null, main = null, tabs = {}, page = 0, pageTest = null, showPick = null, goKey = null, total = 0;
   function load() {
     if (data) return data;
     try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
@@ -108,14 +108,28 @@
     const syn = (n.syn && n.syn.length ? n.syn : [["", ""]]);
     return `<section class="card qcard hwq"><div class="qh">Câu ${e.q.n} · Part ${part}<button class="btn sm ghost" data-drop="${esc(e.key)}">Bỏ câu này</button></div>
       ${e.q.q ? `<div class="qs">${esc(e.q.q)}</div>` : ""}
-      <div class="hwmine"><b>Đáp án em đã chọn khi làm test:</b>${[...LET].map(x => `<button ${k} data-pick="${x}" aria-pressed="${n.pick === x}">${x}</button>`).join("")}<span>Đáp án đúng: <b>${LET[e.q.a]}</b></span></div>
+      <div class="hwmine"><b>Em đã chọn:</b>${[...LET].map(x => `<button ${k} data-pick="${x}" aria-pressed="${n.pick === x}">${x}</button>`).join("")}<span>Đáp án đúng: <b>${LET[e.q.a]}</b></span></div>
       <div class="hwopts">${e.q.o.map((o, i) => `<button class="choice${i === e.q.a ? " right" : n.pick === LET[i] ? " wrong" : ""}" ${k} data-pick="${LET[i]}"><span class="ltr">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
       ${part === 6 ? area(`${k} data-f="sent"`, n.sent, "Câu chứa chỗ trống (chép từ bài)") : ""}
-      ${part === 7 ? `<label class="hwl">Từ đồng nghĩa: đáp án ↔ dẫn chứng</label>${syn.map((r, i) => `<div class="hwsyn"><input ${k} data-syn="${i}" data-c="0" value="${esc(r[0])}" placeholder="Trong đáp án / câu hỏi"><span>↔</span><input ${k} data-syn="${i}" data-c="1" value="${esc(r[1])}" placeholder="Trong bài đọc"></div>`).join("")}<button class="btn sm ghost" data-addsyn="${esc(e.key)}">+ Thêm cặp từ</button>
+      ${part === 7 ? `<label class="hwl">Từ đồng nghĩa: đáp án ↔ dẫn chứng</label>${syn.map((r, i) => `<div class="hwsyn"><input ${k} data-syn="${i}" data-c="0" value="${esc(r[0])}" placeholder="Trong đáp án"><span>↔</span><input ${k} data-syn="${i}" data-c="1" value="${esc(r[1])}" placeholder="Trong bài đọc"></div>`).join("")}<button class="btn sm ghost" data-addsyn="${esc(e.key)}">+ Thêm cặp từ</button>
         <label class="hwl">Dịch câu hỏi và đáp án</label>${area(`${k} data-f="tq"`, n.tq, "Dịch câu hỏi")}${e.q.o.map((o, i) => `<div class="hwto"><b>${LET[i]}</b><input ${k} data-to="${i}" value="${esc((n.to || [])[i] || "")}" placeholder="Dịch đáp án ${LET[i]}"></div>`).join("")}
         ${area(`${k} data-f="note"`, n.note, "Ghi chú thêm (không bắt buộc)", 1)}`
       : `<label class="hwl">Lỗi ngữ pháp</label>${area(`${k} data-f="note"`, n.note, "Sai ở đâu, điểm ngữ pháp nào")}<label class="hwl">Dịch câu</label>${area(`${k} data-f="tq"`, n.tq, "Dịch lại cả câu")}`}
       <label class="opt hwsp"><input type="checkbox" ${k} data-f="spoken"${n.spoken ? " checked" : ""}> Đã dịch to</label></section>`;
+  }
+
+  /* Part 6, 7: bài đọc bên trái, mỗi lần một câu (hoặc phần dịch bài) bên phải */
+  function reading(cur, test, sheet) {
+    const g = cur.groups[0], id = g.item.id;
+    const at = tabs[id] === "doc" || g.list.some(e => e.key === tabs[id]) ? tabs[id] : g.list[0].key;
+    tabs[id] = at;
+    const tab = (v, text) => `<button data-qt="${esc(v)}" aria-pressed="${v === at}">${text}</button>`;
+    const turnBtn = (to, text, name) => `<button data-go="${to}" aria-label="${name}" title="${name}"${to >= 0 && to < total ? "" : " disabled"}>${text}</button>`;
+    const e = g.list.find(x => x.key === at);
+    return `<div class="exgrid two" data-rd="hw:${esc(test)}:${esc(id)}" data-rdq="hw:${esc(test)}:${esc(id)}:${esc(at)}">
+      <section class="card pass"><div class="qh">Part ${cur.part} · câu ${g.item.range.join("–")}</div>${g.item.docs.map(d => ctx.docHtml(d, g.list.map(x => x.q.n), cur.part)).join("")}</section>
+      <div><nav class="hwqbar" aria-label="Câu của bài này">${turnBtn(page - 1, "‹", "Bài trước")}<span>${g.list.map(x => tab(x.key, x.q.n + (written(sheet.notes[x.key]) ? " ✓" : ""))).join("")}${tab("doc", "Dịch bài" + (filled(sheet.passages[id] || "") ? " ✓" : ""))}</span>${turnBtn(page + 1, "›", "Bài sau")}</nav>
+      ${e ? editor(e, sheet.notes[e.key] || {}, cur.part) : `<section class="card qcard"><label class="hwl">Dịch bài đọc</label>${area(`data-pass="${esc(id)}"`, sheet.passages[id], "Dịch toàn bộ bài đọc", 18)}</section>`}</div></div>`;
   }
 
   /* cho phần đồng bộ: đọc, thay dữ liệu, và được báo khi có sửa */
@@ -141,7 +155,11 @@
     const sheet = sheetOf(test), sel = new Set(sheet.sel), all = questions(bank, test), parts = grouped(bank, test, sheet.sel);
     const pages = paginate(parts);
     if (pageTest !== test) { pageTest = test; page = 0; }
-    if (goKey) { const i = pages.findIndex(pg => pg.groups.some(g => g.list.some(e => e.key === goKey))); if (i >= 0) page = i; goKey = null; }
+    if (goKey) {
+      const i = pages.findIndex(pg => pg.groups.some(g => g.list.some(e => e.key === goKey)));
+      if (i >= 0) { page = i; if (pages[i].part !== 5) tabs[pages[i].groups[0].item.id] = goKey; }
+      goKey = null;
+    }
     total = pages.length;
     page = Math.max(0, Math.min(page, total - 1));
     const cur = pages[page];
@@ -162,15 +180,12 @@
         </details>
         <div class="hwrow"><span>Đã chọn <b>${count}</b> câu</span>${count ? `<button class="btn sm ghost" id="hwclear">Bỏ chọn hết</button>` : ""}</div>
       </section>
-      ${cur ? `<div id="hwlist">${pager}<h2 class="hwh">Part ${cur.part}</h2>${cur.groups.map(g => {
-        const cards = g.list.map(e => editor(e, sheet.notes[e.key] || {}, cur.part)).join("");
-        if (cur.part === 5) return cards;
-        return `<div class="exgrid two"><section class="card pass"><div class="qh">Bài đọc — câu ${g.item.range.join("–")}</div>${g.item.docs.map(d => ctx.docHtml(d, g.list.map(e => e.q.n), cur.part)).join("")}
-          <label class="hwl">Dịch bài đọc</label>${area(`data-pass="${esc(g.item.id)}"`, sheet.passages[g.item.id], "Dịch toàn bộ bài đọc", 6)}</section><div>${cards}</div></div>`;
-      }).join("")}${pager}</div>` : ""}
+      ${cur ? `<div id="hwlist">${pager}${cur.part === 5
+        ? `<h2 class="hwh">Part 5</h2>${cur.groups.map(g => g.list.map(e => editor(e, sheet.notes[e.key] || {}, 5)).join("")).join("")}`
+        : reading(cur, test, sheet)}${pager}</div>` : ""}
       <div class="exfoot"><button class="btn pri" id="hwpdf"${count ? "" : " disabled"}>Xuất PDF</button></div>
       <p class="hint">Ghi chú được tự lưu trên trình duyệt này.${wrong.length ? ` <button class="btn sm ghost" id="hwwrong">Thêm ${wrong.length} câu đang sai trong Luyện đề</button>` : ""}</p>
-      <p class="hint">Phím tắt khi không gõ chữ: <kbd>h</kbd>/<kbd>l</kbd> trang trước/sau · <kbd>g</kbd> lên đầu · <kbd>G</kbd> xuống cuối.</p>
+      <p class="hint">Phím tắt khi không gõ chữ: <kbd>h</kbd>/<kbd>l</kbd> trang trước/sau · <kbd>j</kbd>/<kbd>k</kbd> câu sau/trước (Part 6, 7) · <kbd>f</kbd> tập trung · <kbd>g</kbd> lên đầu · <kbd>G</kbd> xuống cuối.</p>
       <div class="hwjump"><button id="hwtop" aria-label="Lên đầu" title="Lên đầu (g)">↑</button><button id="hwend" aria-label="Xuống cuối" title="Xuống cuối (G)">↓</button></div></div>`;
     ctx.bindSync();
     bind(test, sheet);
@@ -220,6 +235,7 @@
     each("[data-pass]", el => el.oninput = () => { sheet.passages[el.dataset.pass] = el.value; save(); });
     $("#hwpick").ontoggle = e => { showPick = e.target.open; };
     each("[data-go]", b => b.onclick = () => turn(+b.dataset.go));
+    each("[data-qt]", b => b.onclick = () => showTab(b.dataset.qt));
     $("#hwtop").onclick = () => key("g");
     $("#hwend").onclick = () => key("G");
     if ($("#hwpdf")) $("#hwpdf").onclick = () => exportPDF(test, sheet);
@@ -228,13 +244,26 @@
   function turn(i) {
     if (i < 0 || i >= total) return;
     page = i; render(main, ctx);
-    const l = main.querySelector("#hwlist");
+    const l = main.querySelector(".exgrid.two") || main.querySelector("#hwlist");
     if (l) l.scrollIntoView();
+  }
+  function showTab(v) {
+    const b = main.querySelector("[data-qt]"), g = b && b.closest(".exgrid");
+    if (!g) return;
+    tabs[g.dataset.rd.split(":").slice(2).join(":")] = v;
+    render(main, ctx);
+  }
+  function step(d) {
+    const all = [...main.querySelectorAll("[data-qt]")], i = all.findIndex(b => b.getAttribute("aria-pressed") === "true") + d;
+    if (!all[i]) return false;
+    showTab(all[i].dataset.qt);
+    return true;
   }
   function key(k) {
     if (!main) return false;
     if (k === "h" || k === "ArrowLeft") turn(page - 1);
     else if (k === "l" || k === "ArrowRight") turn(page + 1);
+    else if (k === "j" || k === "k") step(k === "j" ? 1 : -1);
     else if (k === "g") window.scrollTo({ top: 0 });
     else if (k === "G") window.scrollTo({ top: document.documentElement.scrollHeight });
     else return false;

@@ -27,6 +27,12 @@
 .hwjump{position:fixed;right:14px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:20}
 .hwjump button{width:42px;height:42px;font-size:18px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer}
 .hwh{margin:22px 0 8px;font-size:18px}
+.hwqbar{display:flex;gap:6px;align-items:start;position:sticky;top:0;z-index:2;padding-bottom:8px;background:var(--bg)}
+.hwqbar span{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+.hwqbar button{min-width:36px;height:34px;padding:0 10px;font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.hwqbar button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+.hwqbar button:disabled{opacity:.4;cursor:default}
+@media(min-width:920px){.hw:has(.exgrid.two) .hwjump{display:none}}
 .hwq{margin-bottom:12px}
 .hwq .qh{display:flex;justify-content:space-between;align-items:center}
 .hwopts{display:grid;gap:6px}
