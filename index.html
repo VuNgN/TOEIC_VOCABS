@@ -214,13 +214,15 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .exgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .pass{padding:16px 18px}
 /* khung đọc Part 6, 7: bài đọc rộng nhất có thể, hai cột cuộn riêng */
-.exgrid.two{width:var(--rdw,100%);margin-inline:calc((100% - var(--rdw,100%)) / 2);gap:0;row-gap:10px;scroll-margin-top:8px}
+.exgrid.two{width:var(--rdw,100%);margin-inline:calc((100% - var(--rdw,100%)) / 2);gap:0;row-gap:10px;scroll-margin-top:calc(var(--navh,45px) + 16px)}
+/* đang đọc bài: menu luôn nằm trên đầu */
+body.rd-on nav.tabs{position:sticky;top:8px;z-index:25;box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(-8px -100vmax)}
 .exgrid.two>.pass{display:flex;flex-direction:column;min-width:0;min-height:0;height:68vh;height:68dvh;padding:0;overflow:hidden}
 .rd-bar{display:flex;gap:6px;align-items:center;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line)}
 .rd-bar b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;color:var(--mute);font-weight:600}
 .rd-bar button{min-width:34px;height:30px;padding:0 9px;font-size:13.5px;background:var(--card);border:1px solid var(--line);border-radius:8px;white-space:nowrap}
 .rd-bar button:disabled{opacity:.4;cursor:default}
-.rd-scroll{flex:1;min-height:0;overflow:auto;padding:8px;overscroll-behavior:contain}
+.rd-scroll{flex:1;min-height:0;overflow:auto;padding:8px}
 .rd-scroll .docc{padding:8px;margin-bottom:8px}
 .rd-scroll .docc:has(.pageimg){padding:0;border:0;background:none;width:calc(100% * var(--z,1));min-width:0;margin-inline:auto}
 .rd-scroll .docc:has(.pageimg) .dl{position:sticky;left:0;width:max-content}
@@ -231,9 +233,9 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .rd-split{display:none}
 .rd-side{min-width:0}
 @media(min-width:920px){
- .exgrid.two{grid-template-columns:minmax(0,1fr) 12px var(--rdq,420px);grid-template-rows:minmax(0,1fr);height:calc(100vh - 16px);height:calc(100dvh - 16px);min-height:460px}
+ .exgrid.two{grid-template-columns:minmax(0,1fr) 12px var(--rdq,420px);grid-template-rows:minmax(0,1fr);height:calc(100vh - var(--navh,45px) - 24px);height:calc(100dvh - var(--navh,45px) - 24px);min-height:420px}
  .exgrid.two>.pass{height:auto}
- .exgrid.two>.rd-side{overflow:auto;min-height:0;overscroll-behavior:contain}
+ .exgrid.two>.rd-side{overflow:auto;min-height:0}
  .rd-split{display:block;cursor:col-resize;position:relative;touch-action:none}
  .rd-split::after{content:"";position:absolute;left:4px;top:calc(50% - 28px);width:4px;height:56px;border-radius:4px;background:var(--line)}
  .rd-split:hover::after,.rd-split.drag::after,.rd-split:focus-visible::after{background:var(--acc)}
@@ -297,7 +299,7 @@ html{scrollbar-gutter:stable}
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
 <script src="homework.js?v=5" onerror="void 0"></script>
 <script src="sync.js?v=1" onerror="void 0"></script>
-<script src="reader.js?v=1" onerror="void 0"></script>
+<script src="reader.js?v=2" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
