@@ -4,6 +4,8 @@ Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng,
 
 **Dùng ngay:** <https://vungn.github.io/TOEIC_VOCABS/>
 
+**Mới dùng lần đầu?** Đọc [hướng dẫn cho người mới](https://vungn.github.io/TOEIC_VOCABS/huongdan.html).
+
 ## Có gì trong sổ tay
 
 | Tab | Dùng để |
