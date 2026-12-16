@@ -169,7 +169,7 @@ body.embed header>div{display:none}
 <div id="report"></div>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
 <input type="file" id="restore" accept=".json" hidden>
-<script src="listening-core.js?v=9"></script>
+<script src="listening-core.js?v=10"></script>
 <script>
 (function(){
 'use strict';
@@ -667,7 +667,7 @@ function render(){
       main.innerHTML=panel(`Ôn ${qi+1}/${queue.length} <span class="mute">${esc(it.lesson)}</span>`);status();
     }
   }else{
-    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['r hoặc Space','Nghe lại câu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Nghe lại mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['p','Chọn file và xuất PDF'],['1-4 (khi xếp part)','Xếp file vào part; J / K đổi thứ tự; c đổi tên'],['H / L','File trước / file sau'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
+    main.innerHTML=`<section class="card"><dl>${[['j / k','Câu sau / câu trước'],['Space','Tạm dừng / nghe tiếp'],['r','Nghe lại câu từ đầu'],['i hoặc Enter','Gõ câu trả lời'],['Enter (đang gõ)','Chấm'],['Ctrl+Space (đang gõ)','Tạm dừng / nghe tiếp mà không rời ô gõ'],['Esc','Rời ô gõ'],['[ / ]','Chậm / nhanh'],['l','Lặp câu'],['m','Đánh dấu khó nghe'],['f','Chỉ hiện câu đã đánh dấu'],['e','Xem / sửa script'],['p','Chọn file và xuất PDF'],['1-4 (khi xếp part)','Xếp file vào part; J / K đổi thứ tự; c đổi tên'],['H / L','File trước / file sau'],['J / s','Gộp với câu sau / tách câu'],['x (khi ôn)','Bỏ câu khỏi danh sách ôn']].map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl></section>`;
   }
 }
 function go(v){
@@ -717,7 +717,7 @@ document.addEventListener('keydown',e=>{
   if(e.isComposing)return;
   if(typing){
     if(e.key==='Escape')t.blur();
-    else if(e.ctrlKey&&e.code==='Space'){e.preventDefault();play();}
+    else if(e.ctrlKey&&e.code==='Space'){e.preventDefault();toggle();}
     else if(e.key==='Enter'&&t.id==='ans'&&!e.shiftKey){e.preventDefault();t.blur();check();}
     else if(e.key==='Enter'&&t.id==='script'&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveScript();}
     return;
@@ -734,7 +734,7 @@ document.addEventListener('keydown',e=>{
   }
   if(!item())return;
   if(e.key==='Enter'&&t.tagName==='BUTTON')return;
-  const k={j:()=>move(1),k:()=>move(-1),r:()=>play(),' ':()=>play(),l:ACT.loop,'[':ACT.slow,']':ACT.fast,e:editScript,
+  const k={j:()=>move(1),k:()=>move(-1),r:()=>play(),' ':toggle,l:ACT.loop,'[':ACT.slow,']':ACT.fast,e:editScript,
     i:()=>$('#ans').focus(),Enter:()=>$('#ans').focus()};
   if(view==='lesson')Object.assign(k,{m:toggleMark,J:merge,s:split,f:ACT.filter,p:toExport,H:()=>nextFile(-1),L:()=>nextFile(1)});else k.x=ACT.forget;
   if(k[e.key]){e.preventDefault();k[e.key]();}

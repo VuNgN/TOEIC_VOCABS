@@ -42,10 +42,11 @@ Script do mô hình nhận dạng giọng nói tiếng Anh (Whisper) tạo ngay 
 | Phím | Tác dụng |
 |---|---|
 | `j` / `k` | Câu sau / câu trước |
-| `r`, `Space` | Nghe lại |
+| `Space` | Tạm dừng / nghe tiếp |
+| `r` | Nghe lại câu từ đầu |
 | `i`, `Enter` | Gõ câu trả lời |
 | `Enter` (đang gõ) | Chấm |
-| `Ctrl+Space` (đang gõ) | Nghe lại mà không rời ô gõ |
+| `Ctrl+Space` (đang gõ) | Tạm dừng / nghe tiếp mà không rời ô gõ |
 | `Esc` | Rời ô gõ |
 | `[` / `]` | Chậm / nhanh |
 | `l` | Lặp câu |
