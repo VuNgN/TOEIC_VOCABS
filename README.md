@@ -13,7 +13,7 @@ Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng,
 | Danh sách từ | Tra, lọc, đánh dấu 362 từ TOEIC Reading; sao lưu/khôi phục tiến độ |
 | Flashcard | Lật thẻ, ôn theo lịch nhắc lại |
 | Luyện tập | Trắc nghiệm và gõ từ |
-| Luyện đề | Câu hỏi Reading, tính XP và streak |
+| Luyện đề | Câu hỏi Reading, tính XP và streak, có tuỳ chọn đếm giờ từng câu |
 | Chữa nghe | Chép chính tả câu nghe, xem chỗ sai, xuất PDF gửi giáo viên |
 | Thống kê | Lịch streak, biểu đồ XP, cây của bạn |
 | Xếp hạng | Bảng xếp hạng (cần đăng nhập) |

@@ -263,6 +263,12 @@ body.rd-lock{overflow:hidden}
 .choice .ltr{font-weight:700;color:var(--mute);width:22px;flex:none}
 .choice.pick{border-color:var(--acc);background:var(--acc-soft)}
 .exfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.extimer{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:baseline;padding:8px 14px;margin-bottom:10px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);color:var(--mute);font-size:12.5px}
+.exgrid:not(.two) .extimer{top:8px}
+@media(max-width:919px){.exgrid.two:not(.rd-focus) .extimer{top:calc(var(--navh,45px) + 12px)}}
+.extimer b{font:600 24px ui-monospace,Menlo,monospace;color:var(--ink);font-variant-numeric:tabular-nums}
+.extimer.low{border-color:var(--warn)}.extimer.low b{color:var(--warn)}
+.extimer.over{border-color:var(--bad);background:var(--bad-soft)}.extimer.over b{color:var(--bad)}
 .disc{color:var(--mute);font-size:12.5px;margin-top:8px}
 .copyright{margin:18px 4px 28px;padding-top:12px;border-top:1px solid var(--line,#e5dfd2);text-align:center}
 /* chừa sẵn chỗ cho thanh cuộn để trang không xê ngang khi đổi tab */
@@ -301,6 +307,7 @@ html{scrollbar-gutter:stable}
 <script src="homework.js?v=5" onerror="void 0"></script>
 <script src="sync.js?v=1" onerror="void 0"></script>
 <script src="reader.js?v=2" onerror="void 0"></script>
+<script src="examtimer.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
 <script>
 (function(){
@@ -1157,6 +1164,7 @@ function renderExam(){
     <select id="exmode" aria-label="Cách chọn câu"><option value="rand"${c.mode==="rand"?" selected":""}>Ngẫu nhiên (không lặp trong vòng)</option><option value="new"${c.mode==="new"?" selected":""}>Ưu tiên câu chưa làm</option><option value="wrong"${c.mode==="wrong"?" selected":""}>Chỉ câu đang sai</option></select>
     ${tests.length>1?`<select id="extest"><option value="">Mọi đề</option>${tests.map(t=>`<option value="${t}"${String(c.test)===String(t)?" selected":""}>Test ${t}</option>`).join("")}</select>`:""}
     ${c.part!==5?`<label class="opt" style="padding:5px 10px"><input type="checkbox" id="exall" ${c.all?"checked":""}> Hiện cả nhóm câu của đoạn</label>`:""}
+    ${window.ExamTimer?`<label class="opt" style="padding:5px 10px" title="Part 5: 20s · Part 6: 35s · Part 7: 60s mỗi câu"><input type="checkbox" id="extime" ${c.timer?"checked":""}> ⏱ Đếm giờ (${ExamTimer.SEC[c.part]}s/câu)</label>`:""}
     <span class="grow"></span>
     <span style="color:var(--mute);font-size:13px">Phiên này: <b style="color:var(--ink)">${sess.c}/${tot}</b>${tot?` (${Math.round(sess.c/tot*100)}%)`:""} <button class="btn sm ghost" id="exreset">Đặt lại</button></span>
   </section>`;
@@ -1166,6 +1174,12 @@ function renderExam(){
   html+=`<div class="exgrid${hasDocs?" two":""}">`;
   if(hasDocs)html+=`<section class="card pass"><div class="qh" style="font-size:12px;color:var(--mute);font-weight:600;margin-bottom:8px">Questions ${it.range[0]}${it.range[1]>it.range[0]?"–"+it.range[1]:""} · Test ${it.test}</div>${it.docs.map(d=>docHtml(d,act,it.part)).join("")}</section>`;
   html+=`<div>`;
+  if(c.timer&&window.ExamTimer){
+    if(q.ms===undefined&&!q.done)q.ms=0;
+    const lim=ExamTimer.limit(it.part,q.picks.length);
+    if(!q.done){const v=ExamTimer.view(lim,q.ms);html+=`<div class="extimer ${v.state}" id="extimer" role="timer"><b>${v.text}</b><span>${q.picks.length>1?`${q.picks.length} câu × ${ExamTimer.SEC[it.part]}s`:`Part ${it.part} · ${lim}s/câu`}</span></div>`}
+    else if(q.ms!==undefined)html+=`<div class="extimer${q.ms>=(lim+1)*1000?" over":""}">${ExamTimer.result(lim,q.ms)}</div>`;
+  }
   for(const i of q.picks){
     const qq=it.qs[i];const picked=q.sel[qq.n];
     const stem=qq.q||(it.part===6?`Chọn đáp án phù hợp nhất cho chỗ trống số ${qq.n}.`:"");
@@ -1196,6 +1210,7 @@ function bindExamBar(){
   const m=$("#exmode");if(m)m.onchange=e=>{S.excfg.mode=e.target.value;S.exq=null;save();renderExam()};
   const t=$("#extest");if(t)t.onchange=e=>{S.excfg.test=e.target.value;S.exq=null;save();renderExam()};
   const a=$("#exall");if(a)a.onchange=e=>{S.excfg.all=e.target.checked;S.exq=null;save();renderExam()};
+  const tm=$("#extime");if(tm)tm.onchange=e=>{S.excfg.timer=e.target.checked;if(S.exq&&!S.exq.done)delete S.exq.ms;tm.blur();save();renderExam()};
   const r=$("#exreset");if(r)r.onclick=()=>{S.exsess={c:0,x:0};renderExam()};
 }
 /* ---------- kho đề: file trên máy + kho trên đám mây (chỉ tài khoản được cấp quyền) ---------- */
@@ -1386,6 +1401,16 @@ function submitExam(){
   save();renderHead();renderExam();const L1=lvOf(S.game.xp);if(L1>L0)toast(`🎉 Cây lên cấp ${L1}!`+(stageOf(L1)>stageOf(L0)?` Giờ là “${STAGES[stageOf(L1)][1]}”`:""));
 }
 function nextExam(){S.gain=null;S.exq=null;renderExam();const g=$("#main .exgrid.two");g?g.scrollIntoView():window.scrollTo({top:0})}
+
+/* đồng hồ Luyện đề: chỉ chạy khi câu đang hiện trên màn hình, chuyển tab hay ẩn trang thì dừng */
+{let last=Date.now();setInterval(()=>{
+  const now=Date.now(),dt=Math.min(now-last,1000);last=now;
+  const q=S.exq,el=$("#extimer");
+  if(!el||!q||q.done||q.ms===undefined||S.tab!=="exam"||document.hidden)return;
+  q.ms+=dt;
+  const v=ExamTimer.view(ExamTimer.limit(q.it.part,q.picks.length),q.ms);
+  el.className="extimer "+v.state;el.firstElementChild.textContent=v.text;
+},200)}
 
 /* ---------- tabs & keys ---------- */
 /* Tab "Chữa nghe" là listening.html trong khung riêng: giữ nguyên bài đang chữa khi chuyển tab, không đụng phím/CSS của sổ tay. */
