@@ -1,0 +1,28 @@
+const test = require("node:test"), assert = require("node:assert");
+const mem = {};
+global.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+const N = require("../notebook.js"), { merge } = require("../sync.js");
+const file = { kind: "toeic-notebook", name: "ETS2023-01", words: [{ w: "inform", vi: "thông báo" }] };
+
+test("file sai định dạng bị từ chối", () => {
+  for (const bad of [null, {}, { kind: "toeic-notebook", name: "x", words: [{ w: "a" }] }, { ...file, name: " " }])
+    assert.throws(() => N.parse(bad));
+});
+test("đăng xuất thì không có dữ liệu, mỗi tài khoản một sổ", () => {
+  N.setUser(null); assert.equal(N.getData(), undefined);
+  N.setUser("a"); N.putFolder(N.parse(file));
+  N.setUser("b"); assert.deepEqual(N.getData().folders, {});
+  N.setUser("a"); assert.equal(Object.values(N.getData().folders)[0].name, "ETS2023-01");
+});
+test("nhập lại cùng tên giữ tiến độ, đổi tên và xoá được", () => {
+  N.setUser("c"); const id = N.putFolder(N.parse(file));
+  const d = N.getData(); d.folders[id].prog = { inform: { l: 2, d: 5 } }; N.setData(d);
+  assert.equal(N.putFolder(N.parse(file)), id);
+  assert.equal(N.getData().folders[id].prog.inform.l, 2);
+  N.renameFolder(id, "Đề 1"); assert.equal(N.getData().folders[id].name, "Đề 1");
+  N.removeFolder(id); assert.deepEqual(N.getData().folders, {});
+});
+test("folder đã xoá không sống lại khi trộn", () => {
+  const base = { nb: { folders: { x: { name: "x", words: [] } } } };
+  assert.deepEqual(merge(base, { nb: { folders: {} } }, base).nb.folders, {});
+});

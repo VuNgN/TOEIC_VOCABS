@@ -273,6 +273,7 @@ body.rd-lock{overflow:hidden}
 .copyright{margin:18px 4px 28px;padding-top:12px;border-top:1px solid var(--line,#e5dfd2);text-align:center}
 /* chừa sẵn chỗ cho thanh cuộn để trang không xê ngang khi đổi tab */
 html{scrollbar-gutter:stable}
+.nbc{padding:14px 16px;margin:10px 0}.nbc input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
 </style>
 <link rel="stylesheet" href="homework.css?v=4">
 </head>
@@ -306,6 +307,7 @@ html{scrollbar-gutter:stable}
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
 <script src="homework.js?v=5" onerror="void 0"></script>
 <script src="sync.js?v=1" onerror="void 0"></script>
+<script src="notebook.js?v=1" onerror="void 0"></script>
 <script src="reader.js?v=2" onerror="void 0"></script>
 <script src="examtimer.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
@@ -1242,12 +1244,13 @@ function renderHomework(){
 /* ---------- đồng bộ tiến độ + ghi chú giữa các thiết bị ---------- */
 const SY={t:null,job:Promise.resolve(),at:0,err:"",off:false};
 const SYKEY="toeic-sync-base-v1";
-function syncData(){return{vocab:snapshot(),hw:window.Homework?Homework.getData():undefined}}
+function syncData(){return{vocab:snapshot(),hw:window.Homework?Homework.getData():undefined,nb:window.Notebook?Notebook.getData():undefined}}
 function syncApply(d){
   if(d.vocab)applySnapshot(d.vocab);
   if(d.hw&&window.Homework)Homework.setData(d.hw);
+  if(d.nb&&window.Notebook)Notebook.setData(d.nb);
   renderHead();
-  if(S.tab==="hw")renderHomework();else if(S.tab==="list")renderList();else if(S.tab==="stats")renderStats();
+  if(S.tab==="hw")renderHomework();else if(S.tab==="nb")renderNotebook();else if(S.tab==="list")renderList();else if(S.tab==="stats")renderStats();
 }
 function syncSoon(ms){if(!window.Sync||!FB.user||SY.off)return;clearTimeout(SY.t);SY.t=setTimeout(syncNow,ms===undefined?4000:ms)}
 /* đang gõ chữ thì hoãn cập nhật màn hình; chuyển sang tab khác thì đồng bộ luôn */
@@ -1258,7 +1261,7 @@ function syncNow(){
     const u=FB.user;if(!window.Sync||!u||SY.off)return;
     try{
       const r=await fbRace(Sync.syncOnce({uid:u.uid,db:cloudDb,now:()=>FB.m.serverTimestamp(),read:syncData,apply:syncApply,
-        busy:typingNow,
+        busy:()=>typingNow()||FB.user!==u, /* đổi tài khoản giữa chừng thì bỏ lượt này */
         ask:()=>confirm(`Dữ liệu học trên máy này đang thuộc một tài khoản khác. Gộp vào ${u.email}?`),
         load:()=>{try{return JSON.parse(localStorage.getItem(SYKEY))}catch(e){return null}},
         store:v=>{try{localStorage.setItem(SYKEY,JSON.stringify(v))}catch(e){}}}));
@@ -1280,7 +1283,16 @@ function bindSync(){
   if(FB.cfg&&!FB.m&&!FB.err)fbInit().then(syncShow);
 }
 function syncShow(){const el=$("#syncline");if(el){el.innerHTML=syncHtml();bindSync()}}
-function syncAuth(u){SY.off=false;SY.at=0;SY.err="";syncShow();if(u)syncNow()}
+function renderNotebook(){
+  Notebook.render($("#main"),{toast,say,syncHtml:()=>`<div id="syncline">${syncHtml()}</div>`,
+    loginHtml:()=>FB.cfg?`<button class="btn pri sm" id="syin"${FB.m?"":" disabled"}>Đăng nhập với Google</button><p class="hint">${esc(FB.err||"")}</p>`:`<p class="hint">Bản này chưa cấu hình đăng nhập.</p>`,
+    bindLogin:()=>{const b=$("#syin");if(b)b.onclick=async()=>{try{await FB.m.signInWithPopup(FB.auth,new FB.m.GoogleAuthProvider())}catch(e){toast(fbMsg(e))}};
+      if(FB.cfg&&!FB.m&&!FB.err)fbInit().then(()=>{if(S.tab==="nb")renderNotebook()})}});
+  const s=$("#syncline");if(s)bindSync();
+}
+function syncAuth(u){SY.off=false;SY.at=0;SY.err="";
+  if(window.Notebook){Notebook.setUser(u&&u.uid);if(S.tab==="nb")renderNotebook()}
+  syncShow();if(u)syncNow()}
 document.addEventListener("visibilitychange",()=>{if(FB.user)syncNow()});
 function refreshExam(){
   if(S.tab==="hw"){if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))renderHomework();return}
@@ -1440,10 +1452,11 @@ function setTab(t){
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
   renderHead();
   if(showListen(t))return;
-  if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="stats")renderStats();else if(t==="rank")renderRank();else renderQuiz();
+  if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="nb")renderNotebook();else if(t==="stats")renderStats();else if(t==="rank")renderRank();else renderQuiz();
 }
 {const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="exam";b.setAttribute("aria-selected","false");b.textContent="Luyện đề";$("#tabs").appendChild(b)}
 if(window.Homework){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="hw";b.setAttribute("aria-selected","false");b.textContent="Bài tập";$("#tabs").appendChild(b)}
+if(window.Notebook){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="nb";b.setAttribute("aria-selected","false");b.textContent="Sổ của tôi";$("#tabs").appendChild(b)}
 for(const[k,l]of[["listen","Chữa nghe"],["stats","Thống kê"],["rank","Xếp hạng"]]){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab=k;b.setAttribute("aria-selected","false");b.textContent=l;$("#tabs").appendChild(b)}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
 document.addEventListener("keydown",e=>{
@@ -1460,6 +1473,7 @@ document.addEventListener("keydown",e=>{
     else if(k==="s"){toggle(S.star,S.open);renderDetail();renderHead()}else if(k==="m"){toggle(S.known,S.open);renderDetail();renderHead()}else if(k==="x"){toggle(S.sel,S.open);renderDetail();renderHead()}
     return}
   if(S.tab==="hw"){if(window.Homework&&Homework.key(k))e.preventDefault();return}
+  if(S.tab==="nb"){if(tg&&tg.tagName==="BUTTON"&&(k==="Enter"||k===" "))return;if(window.Notebook&&Notebook.key(k))e.preventDefault();return}
   if(S.tab==="list"){
     if(k==="/"){e.preventDefault();const q=$("#q");q&&q.focus();return}
     if(!view.length)return;
@@ -1498,6 +1512,7 @@ function moveCur(){const p=Math.floor(S.cur/S.lcfg.size);if(p!==S.page){S.page=p
 setTab("list");
 restoreBank();
 if(window.Homework)Homework.onChange(()=>syncSoon());
+if(window.Notebook)Notebook.onChange(()=>syncSoon());
 })();
 </script>
 </body>
