@@ -44,3 +44,9 @@ test("giữ phiên âm; nhập lại không mất từ tự thêm", () => {
   N.putFolder(N.parse(file));
   assert.deepEqual(N.getData().folders[id].words.map(w => w.w), ["inform", "extra"]);
 });
+test("file mẫu trong hướng dẫn nhập được, không rơi trường nào", () => {
+  const f = N.parse(JSON.parse(JSON.stringify(N.SAMPLE)));
+  assert.deepEqual(f.words[0], N.SAMPLE.words[0]);
+  assert.equal(f.gram.length, N.SAMPLE.gram.length);
+  assert.equal(f.para.length, N.SAMPLE.para.length);
+});

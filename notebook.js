@@ -8,6 +8,16 @@
 
   const str = v => (typeof v === "string" ? v.trim() : "");
   const WORD = ["w", "pos", "q", "ipa", "vi", "ctx", "note", "fam", "ex", "ans", "fix"];
+  /* file mẫu dùng cho phần hướng dẫn định dạng */
+  const SAMPLE = {
+    kind: "toeic-notebook", name: "Từ của tôi",
+    words: [{ w: "postpone", pos: "v", q: "101", ipa: "poʊstˈpoʊn", vi: "hoãn lại", ctx: "The meeting was postponed.", note: "postpone + V-ing", fam: "postponement (n)", ex: "We had to ___ the trip.", ans: "postpone", fix: "không dùng postpone + to V" }],
+    gram: [{ t: "Sau giới từ dùng V-ing", f: "giới từ + V-ing", d: "Động từ đứng sau giới từ thêm -ing.", eg: "before leaving", quiz: "Call me before ___.", opts: ["leave", "leaving"], a: 1, q: "102" }],
+    para: [["put off", "postpone", "103"]]
+  };
+  const HELP = [["kind", "luôn là \"toeic-notebook\""], ["name", "tên folder, bắt buộc"], ["words", "danh sách từ, bắt buộc; mỗi từ cần w và vi"],
+    ["w / vi", "từ / nghĩa"], ["pos, ipa", "từ loại, phiên âm (không kèm dấu /)"], ["q", "số câu trong đề"], ["ctx", "câu chứa từ"], ["note, fam, fix", "ghi chú, họ từ, lỗi cần nhớ"],
+    ["ex, ans", "câu ví dụ có ___ và từ điền vào (cho trắc nghiệm điền từ)"], ["gram", "ngữ pháp, không bắt buộc; cần t, opts, a (vị trí đáp án đúng, đếm từ 0)"], ["para", "paraphrase, không bắt buộc: [cụm gốc, cách nói khác, số câu]"]];
   /* -> folder đã làm sạch, ném Error nếu file không đúng */
   function parse(o) {
     const bad = m => { throw new Error(m); };
@@ -71,7 +81,7 @@
   /* ---------- giao diện ---------- */
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const V = { fid: null, tab: "list", q: "", cur: 0, open: new Set(), deck: null, flip: false, quiz: null, mode: "mean", g: false };
+  const V = { fid: null, tab: "list", q: "", cur: 0, open: new Set(), deck: null, flip: false, quiz: null, mode: "mean", g: false, help: false };
   const TABS = [["list", "Danh sách"], ["flash", "Flashcard"], ["quiz", "Trắc nghiệm"], ["gram", "Ngữ pháp"], ["para", "Paraphrase"]];
   let el = null, host = null;
   const $ = s => el.querySelector(s);
@@ -114,16 +124,20 @@
   }
   function switchTab(t) { V.tab = t; reset(); render(el); }
 
+  const helpHtml = () => `<p class="hint">File .json (UTF-8). Nhập trùng tên folder sẽ cập nhật folder đó.</p>
+    <ul>${HELP.map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(v)}</li>`).join("")}</ul>
+    <p class="hint">Ví dụ</p><pre style="overflow:auto;font-size:12px;user-select:all">${esc(JSON.stringify(SAMPLE, null, 2))}</pre>`;
   function renderFolders() {
     const ids = Object.keys(data.folders).sort((a, b) => data.folders[a].name.localeCompare(data.folders[b].name));
     el.innerHTML = `${host.syncHtml()}<div class="card nbc"><p><b>Folder của bạn</b></p>
-      <p><input data-name placeholder="Tên folder mới" maxlength="60"> ${btn("data-new", "Tạo")} ${btn("data-imp", "Nhập folder từ file", "pri")}<input type="file" data-file accept=".json,application/json" hidden></p></div>` +
+      <p><input data-name placeholder="Tên folder mới" maxlength="60"> ${btn("data-new", "Tạo")} ${btn("data-imp", "Nhập folder từ file", "pri")}<input type="file" data-file accept=".json,application/json" hidden> ${btn(`data-help aria-expanded="${V.help}"`, "Định dạng file", "ghost")}</p>${V.help ? helpHtml() : ""}</div>` +
       (ids.length ? `<div class="shelf">${ids.map(id => {
         const f = data.folders[id], n = f.words.length, done = f.words.filter(w => f.prog && f.prog[w.w] && f.prog[w.w].l > 0).length, pct = n ? Math.round(done / n * 100) : 0;
         return `<div class="cover"><button type="button" class="book" data-open="${esc(id)}" aria-label="Mở ${esc(f.name)}"><span class="label"><b>${esc(f.name)}</b><small>${n} từ</small></span></button>
         <div class="bar"><i style="width:${pct}%"></i></div><div class="acts"><span>Đã thuộc ${pct}%</span>${btn(`data-ren="${esc(id)}"`, "Đổi tên", "ghost")}${btn(`data-del="${esc(id)}"`, "Xoá", "ghost")}</div></div>`;
       }).join("")}</div>` : '<p class="hint">Chưa có folder nào.</p>');
     $("[data-new]").onclick = () => { if (str($("[data-name]").value)) { addFolder($("[data-name]").value); render(el); } };
+    $("[data-help]").onclick = () => { V.help = !V.help; render(el); };
     const file = $("[data-file]");
     $("[data-imp]").onclick = () => file.click();
     file.onchange = async () => {
@@ -275,7 +289,7 @@
     return false;
   }
 
-  const api = { parse, setUser, getData, setData, addWord, addFolder, putFolder, renameFolder, removeFolder, render, key, onChange: f => (changed = f) };
+  const api = { SAMPLE, parse, setUser, getData, setData, addWord, addFolder, putFolder, renameFolder, removeFolder, render, key, onChange: f => (changed = f) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Notebook = api;
 })(typeof window !== "undefined" ? window : globalThis);
