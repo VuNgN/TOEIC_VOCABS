@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sổ tay TOEIC</title>
+<title>Lề Vàng</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f6b62">
+<meta name="theme-color" content="#2b2d33">
+<script src="theme.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f6f3ec;--card:#fffdf8;--ink:#1d2330;--mute:#667085;--line:#e3ddd0;--soft:#efe9dc;
@@ -276,25 +277,26 @@ html{scrollbar-gutter:stable}
 .nbc{padding:14px 16px;margin:10px 0}.nbc input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
 </style>
 <link rel="stylesheet" href="homework.css?v=4">
+<link rel="stylesheet" href="levang.css?v=1">
 </head>
-<body>
+<body class="lv">
+<nav class="rail" id="rail" aria-label="Mục lục"></nav>
+<div class="page">
 <div class="wrap">
+  <div class="appbar" id="appbar"></div>
+  <nav class="subnav" id="subnav" aria-label="Mục con"></nav>
   <header class="top">
-    <div>
-      <h1><img src="icons/icon.svg" alt="" width="30" height="30" style="vertical-align:-4px;border-radius:8px;margin-right:8px">Sổ tay TOEIC</h1>
-      <div class="sub" id="sub"></div>
-      <a class="btn sm" href="huongdan.html" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;color:inherit;text-decoration:none">📖 Hướng dẫn cho người mới</a>
-    </div>
-    <div class="statwrap"><div class="stats" id="stats"></div><div class="stats" id="gstats"></div></div>
+    <h1 id="title"></h1>
+    <div class="sub" id="sub"></div>
+    <div class="stats" id="stats"></div>
   </header>
-  <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-tab="list" aria-selected="true">Danh sách từ</button>
-    <button role="tab" data-tab="flash" aria-selected="false">Flashcard</button>
-    <button role="tab" data-tab="quiz" aria-selected="false">Luyện tập</button>
-  </nav>
   <main id="main"></main>
   <iframe id="listen" title="Chữa đề nghe" hidden style="border:0;display:block;width:100%;height:600px"></iframe>
 </div>
+</div>
+<nav class="botbar" id="botbar" aria-label="Mục chính"></nav>
+<div class="statusline" id="statusline" aria-hidden="true"></div>
+<div class="pal" id="pal" role="dialog" aria-label="Bảng lệnh"><div class="box"><div class="in"><b>:</b><input id="palq" autocomplete="off" spellcheck="false" aria-label="Gõ lệnh"></div><ul id="pallist" role="listbox"></ul></div></div>
 
 <div class="backdrop" id="bd"></div>
 <aside class="drawer" id="drawer" aria-label="Chi tiết từ"></aside>
@@ -305,12 +307,13 @@ html{scrollbar-gutter:stable}
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="exambank.js?v=2" onerror="void 0"></script>
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
-<script src="homework.js?v=5" onerror="void 0"></script>
+<script src="homework.js?v=6" onerror="void 0"></script>
 <script src="sync.js?v=1" onerror="void 0"></script>
-<script src="notebook.js?v=1" onerror="void 0"></script>
-<script src="reader.js?v=2" onerror="void 0"></script>
+<script src="notebook.js?v=2" onerror="void 0"></script>
+<script src="reader.js?v=3" onerror="void 0"></script>
 <script src="examtimer.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
+<script src="shell.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -369,10 +372,35 @@ let view=[];
 
 /* ---------- header ---------- */
 function renderHead(){
-  $("#sub").textContent=`${V.length} từ chọn lọc từ tài liệu ETS TOEIC Reading (301 trang, ~71.500 từ)`;
-  $("#stats").innerHTML=[["Tổng số từ",V.length],["Đến hạn ôn",srsCounts().due],["Đã thuộc",S.known.size],["Đang chọn",S.sel.size],["Đánh dấu ★",S.star.size]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
-  const g=gday();$("#gstats").innerHTML=[["🔥 Streak (ngày)",streakNow()],["🌱 Cấp cây",lvOf(g.xp)],["⭐ Tổng XP",g.xp],["🎯 Hôm nay",`${Math.min(g.dayN,GOAL)}/${GOAL}`]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
+  const r=route(),info=Shell.info(r);
+  $("#title").textContent=r==="today"?new Date().toLocaleDateString("vi-VN",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase()):info.title;
+  $("#sub").textContent=r==="list"?`${V.length} từ chọn lọc từ tài liệu ETS Reading (301 trang, ~71.500 từ)`:r==="today"?`Streak ${streakNow()} ngày · hôm nay ${Math.min(gday().dayN,GOAL)}/${GOAL} câu đề`:info.sub;
+  $("#stats").innerHTML=r!=="list"?"":[["Tổng số từ",V.length],["Đến hạn ôn",srsCounts().due],["Đã thuộc",S.known.size],["Đang chọn",S.sel.size],["Đánh dấu ★",S.star.size]].map(([a,b])=>`<div class="stat"><b>${b}</b>${a}</div>`).join("");
+  Shell.counts({list:V.length});
 }
+function route(){return S.tab==="listen"&&S.listenView==="review"?"review":S.tab}
+
+/* ---------- HÔM NAY ---------- */
+function renderToday(){
+  const p=srsPool(V),due=p.due.length,fresh=Math.min(Math.max(0,S.fcfg.newPerDay-newToday()),p.fresh.length),g=gday(),left=Math.max(0,GOAL-g.dayN),hear=S.listenDue||0;
+  const tasks=[
+    {id:"cards",done:!due&&!fresh,h:due?`Ôn ${due} từ đến hạn`:fresh?`Học ${fresh} từ mới`:"Đã ôn xong thẻ hôm nay",p:due&&fresh?`Từ vựng, thêm ${fresh} từ mới`:"Từ vựng",b:"Ôn thẻ"},
+    {id:"exam",done:!left,h:left?`Làm ${left} câu Luyện đề`:`Đủ ${GOAL} câu đề hôm nay`,p:"Đọc, giữ streak và nuôi cây",b:left?"Làm đề":"Làm thêm"},
+    {id:"review",done:!hear,h:hear?`Nghe lại ${hear} câu chưa đạt`:"Không có câu nghe nào đến hạn",p:"Nghe, lịch ôn 1, 3, 7 ngày",b:hear?"Ôn câu":"Chữa đề mới",to:hear?"review":"listen"},
+    {id:"hw",done:false,h:"Chữa câu Reading làm sai",p:"Ghi lại vì sao sai, xuất PDF khi cần",b:"Mở"}];
+  tasks.sort((a,b)=>a.done-b.done);
+  S.gain=null;
+  $("#main").innerHTML=`<div class="today">${tasks.map((t,i)=>`<section class="card task${t.done?" done":i?"":" first"}"><div class="tx"><h2>${t.h}</h2><p>${t.p}</p></div><button class="btn${!i&&!t.done?" pri":""}" data-task="${t.id}" data-to="${t.to||""}">${t.b}</button></section>`).join("")}${gameCard()}</div>`;
+  document.querySelectorAll("[data-task]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.task;
+    if(id!=="cards")return setTab(b.dataset.to||id);
+    if(!due&&!fresh)return startFlash("view");
+    S.fcfg.src="all";S.fcfg.mode="srs";S.fc=null;setTab("flash");const st=$("#fstart");st&&st.click();
+  });
+}
+/* Ôn thẻ / Trắc nghiệm từ Kho từ: có chọn thì học từ đã chọn, chưa chọn thì học các từ đang lọc */
+function startFlash(src){S.fcfg.src=src||(S.sel.size?"sel":"view");S.fc=null;setTab("flash")}
+function startQuizTab(){S.qcfg.src=S.sel.size?"sel":"view";S.qz=null;setTab("quiz")}
 
 /* ---------- LIST ---------- */
 function renderList(){
@@ -395,8 +423,8 @@ function renderList(){
       <button class="btn sm" id="selnone">Bỏ chọn hết</button>
       <button class="btn sm" id="export">Xuất CSV</button>
       <button class="btn sm" id="backup">Sao lưu tiến độ</button>
-      <button class="btn pri sm" id="goflash" ${S.sel.size?"":"disabled"}>Flashcard (${S.sel.size})</button>
-      <button class="btn pri sm" id="goquiz" ${S.sel.size?"":"disabled"}>Luyện tập (${S.sel.size})</button>
+      <button class="btn pri sm" id="goflash">Ôn thẻ (${S.sel.size||view.length})</button>
+      <button class="btn sm" id="goquiz">Trắc nghiệm (${S.sel.size||view.length})</button>
     </div>
     <ul class="rows" id="rows">${rowsHtml()}</ul>
     <div class="pager" id="pager">${pagerHtml()}</div>
@@ -410,8 +438,8 @@ function renderList(){
   $("#selnone").onclick=()=>{S.sel.clear();save();renderList();renderHead()};
   $("#export").onclick=()=>showText("Xuất CSV (toàn bộ danh sách đang lọc)",toCSV(view));
   $("#backup").onclick=backupDlg;
-  $("#goflash").onclick=()=>{S.fcfg.src="sel";setTab("flash")};
-  $("#goquiz").onclick=()=>{S.qcfg.src="sel";setTab("quiz")};
+  $("#goflash").onclick=()=>startFlash();
+  $("#goquiz").onclick=startQuizTab;
   bindRows();
 }
 function ipa(v){return v.ip?`/${esc(v.ip)}/`:""}
@@ -468,7 +496,7 @@ function bindRows(){
   };
 }
 function updateSelUI(){renderHead();updateBar();
-  for(const id of ["goflash","goquiz"]){const b=$("#"+id);if(b){b.disabled=!S.sel.size;b.textContent=(id==="goflash"?"Flashcard":"Luyện tập")+` (${S.sel.size})`}}}
+  for(const id of ["goflash","goquiz"]){const b=$("#"+id);if(b)b.textContent=(id==="goflash"?"Ôn thẻ":"Trắc nghiệm")+` (${S.sel.size||view.length})`}}
 function toCSV(rows){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
   return ["word,pos,meaning_vi,definition,synonyms,example,example_vi,collocations,topic,count_in_doc"].concat(rows.map(v=>[v.w,v.pos,v.vi,v.df,v.syn.join("; "),v.ex,v.exvi,v.col.join("; "),TOPIC[v.cat],v.f].map(q).join(","))).join("\n")}
 
@@ -610,11 +638,11 @@ function applySnapshot(j){
 const fbRace=p=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:"TIMEOUT"}),10000))]);
 function cloudBackupUi(d){
   const info=$("#cinfo"),base=info.textContent,fmt=t=>new Date(t).toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
-  const ready=()=>{if(FB.m&&FB.user)return true;toast(FB.m?"Hãy đăng nhập ở tab Xếp hạng trước":"Firebase chưa sẵn sàng");return false};
+  const ready=()=>{if(FB.m&&FB.user)return true;toast(FB.m?"Hãy đăng nhập ở mục Xếp hạng trước":"Firebase chưa sẵn sàng");return false};
   const busy=on=>{["cup","cdown"].forEach(i=>{const e=$("#"+i);if(e)e.disabled=on})};
   const path=()=>`backups/${FB.user.uid}`;
   if(FB.m&&FB.user)fbRace(FB.m.get(FB.m.ref(FB.db,path()+"/t"))).then(sn=>{info.textContent=(sn.exists()?`Bản sao lưu đám mây gần nhất: ${fmt(sn.val())}. `:"Chưa có bản sao lưu đám mây. ")+base}).catch(()=>{});
-  else info.textContent=(FB.m?"Hãy đăng nhập ở tab Xếp hạng để dùng sao lưu đám mây. ":"")+base;
+  else info.textContent=(FB.m?"Hãy đăng nhập ở mục Xếp hạng để dùng sao lưu đám mây. ":"")+base;
   $("#cup").onclick=async()=>{
     if(!ready())return;const pw=$("#bpw").value;if(pw.length<6){toast("Mật khẩu cần ít nhất 6 ký tự");return}
     busy(true);info.textContent="Đang mã hoá và tải lên…";
@@ -669,7 +697,7 @@ function backupDlg(){
 $("#dlg").addEventListener("click",e=>{if(e.target.id==="dlg")$("#dlg").classList.remove("open")});
 
 /* ---------- source helper ---------- */
-const SRC={sel:"Các từ đã chọn",view:"Các từ đang lọc ở tab Danh sách",star:"Các từ đánh dấu ★",unknown:"Các từ chưa thuộc",wrong:"Các từ hay làm sai",all:"Toàn bộ danh sách",A:"Nhóm “Rất hay gặp”"};
+const SRC={sel:"Các từ đã chọn",view:"Các từ đang lọc ở Kho từ",star:"Các từ đánh dấu ★",unknown:"Các từ chưa thuộc",wrong:"Các từ hay làm sai",all:"Toàn bộ danh sách",A:"Nhóm “Rất hay gặp”"};
 function srcWords(k){
   switch(k){case"sel":return V.filter(v=>S.sel.has(v.id));case"view":return filtered();case"star":return V.filter(v=>S.star.has(v.id));
   case"unknown":return V.filter(v=>!S.known.has(v.id));case"wrong":return V.filter(v=>(S.stats[v.w]||{}).x>0);case"A":return V.filter(v=>v.tier==="A");default:return V.slice()}
@@ -750,6 +778,8 @@ function gameCard(){
 }
 
 /* ---------- TAB THỐNG KÊ (streak & cây) ---------- */
+const progSwitch=()=>`<div class="seg-top" role="group"><button data-prog="stats" aria-pressed="${S.tab==="stats"}">Tiến độ</button><button data-prog="rank" aria-pressed="${S.tab==="rank"}">Xếp hạng</button></div>`;
+$("#main").addEventListener("click",e=>{const b=e.target.closest("[data-prog]");if(b)setTab(b.dataset.prog)});
 const dmy=d=>{const t=new Date(d*DAY);return `${String(t.getUTCDate()).padStart(2,"0")}/${String(t.getUTCMonth()+1).padStart(2,"0")}`};
 const EMO=["🌰","🌱","🌿","🪴","🌸","🍎","🌳"];
 function renderStats(){
@@ -769,7 +799,7 @@ function renderStats(){
   /* độ chính xác theo Part */
   const pa={5:[0,0],6:[0,0],7:[0,0]};BANK.forEach(it=>it.qs.forEach(q=>{const e=S.ex.stats[it.id+"#"+q.n];if(e){pa[it.part][0]+=e.c;pa[it.part][1]+=e.c+e.x}}));
   const T=g.tot,tx=Math.max(1,T.xpE+T.xpV+T.xpB),pc=x=>Math.round(x/tx*100);
-  $("#main").innerHTML=`<div class="sgrid">
+  $("#main").innerHTML=`${progSwitch()}<div class="sgrid">
   <section class="card scard"><h3>🔥 Streak</h3>
     <div class="big3"><div><b>${st}</b>hiện tại (ngày)</div><div><b>${g.best}</b>dài nhất</div><div><b>${goalDays}</b>ngày đạt mục tiêu</div></div>
     <div class="hint" style="margin:0 0 10px">30 ngày gần đây: <b>${last30}/30</b> ngày đạt ${GOAL} câu · 🧊 lá chắn: <b>${g.freeze}</b> · hôm nay ${Math.min(g.dayN,GOAL)}/${GOAL} câu</div>
@@ -802,7 +832,7 @@ async function fbLoad(){
     const B="https://www.gstatic.com/firebasejs/10.14.1/";
     const[a,au,d]=await Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-database.js")]);
     const app=a.initializeApp(FB.cfg);FB.auth=au.getAuth(app);FB.db=d.getDatabase(app);FB.m={...a,...au,...d};
-    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";FB.err="";FB.prof=u?"loading":"";fbUnsub();bankAuth(u);syncAuth(u);if(S.tab==="rank")renderRank();if(u)fbProfile()});
+    au.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.nick=null;FB.authReady=true;FB.msg="";FB.err="";FB.prof=u?"loading":"";fbUnsub();bankAuth(u);syncAuth(u);Shell.user(u&&(u.displayName||(u.email||"").split("@")[0]));if(S.tab==="rank")renderRank();if(u)fbProfile()});
   }catch(e){FB.err="Không tải được Firebase ("+(e.message||e)+"). Kiểm tra kết nối mạng.";FB.m=null}
   FB.loading=false;
 }
@@ -1250,7 +1280,7 @@ function syncApply(d){
   if(d.hw&&window.Homework)Homework.setData(d.hw);
   if(d.nb&&window.Notebook)Notebook.setData(d.nb);
   renderHead();
-  if(S.tab==="hw")renderHomework();else if(S.tab==="nb")renderNotebook();else if(S.tab==="list")renderList();else if(S.tab==="stats")renderStats();
+  if(S.tab==="today")renderToday();else if(S.tab==="hw")renderHomework();else if(S.tab==="nb")renderNotebook();else if(S.tab==="list")renderList();else if(S.tab==="stats")renderStats();
 }
 function syncSoon(ms){if(!window.Sync||!FB.user||SY.off)return;clearTimeout(SY.t);SY.t=setTimeout(syncNow,ms===undefined?4000:ms)}
 /* đang gõ chữ thì hoãn cập nhật màn hình; chuyển sang tab khác thì đồng bộ luôn */
@@ -1432,37 +1462,39 @@ function tellListen(){const f=$("#listen");if(f.hidden||!f.contentWindow)return;
   f.contentWindow.postMessage({view:[Math.max(0,-r.top),Math.max(0,r.bottom-window.innerHeight)]},"*")}
 window.addEventListener("scroll",tellListen,{passive:true});window.addEventListener("resize",tellListen);
 window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!==f.contentWindow||!d)return;
+  if(typeof d.listenDue==="number"){S.listenDue=d.listenDue;Shell.counts({review:d.listenDue});if(S.tab==="today")renderToday();return}
+  if(d.listenView){if(S.tab==="listen"){S.listenView=d.listenView;renderHead();Shell.set(route())}return}
+  if(d.listenReady){S.listenReady=true;if(S.tab==="listen")tellView();return}
   if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
   if(d.listenTop&&!f.hidden&&f.getBoundingClientRect().top<0)f.scrollIntoView()});
-function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=12"}
+function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=13"}
 /* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
 window.addEventListener("load",()=>setTimeout(loadListen,300));
+function tellView(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:"+(S.listenView||"home"),"*")}
 function showListen(t){
   const f=$("#listen"),on=t==="listen";
   if(!on&&!f.hidden&&f.contentWindow)f.contentWindow.postMessage("listen:pause","*");
   f.hidden=!on;$("#main").hidden=on;
   if(on){
     loadListen();tellListen();
-    f.contentWindow.focus({preventScroll:true});
+    tellView();f.contentWindow.focus({preventScroll:true});
   }
   return on;
 }
 function setTab(t){
+  if(t==="review"){S.listenView="review";t="listen"}else if(t==="listen")S.listenView="home";
+  if(t==="hw"&&!window.Homework||t==="nb"&&!window.Notebook)t="today";
+  if(t==="quiz"&&!S.qz&&S.qcfg.src==="sel"&&!S.sel.size)S.qcfg.src="all";
   S.tab=t;closeDetail();if(t!=="rank")fbUnsub();
-  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
-  renderHead();
+  renderHead();Shell.set(route());
   if(showListen(t))return;
-  if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="nb")renderNotebook();else if(t==="stats")renderStats();else if(t==="rank")renderRank();else renderQuiz();
+  if(t==="today")renderToday();else if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="nb")renderNotebook();else if(t==="stats")renderStats();else if(t==="rank"){renderRank();$("#main").insertAdjacentHTML("afterbegin",progSwitch())}else renderQuiz();
 }
-{const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="exam";b.setAttribute("aria-selected","false");b.textContent="Luyện đề";$("#tabs").appendChild(b)}
-if(window.Homework){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="hw";b.setAttribute("aria-selected","false");b.textContent="Bài tập";$("#tabs").appendChild(b)}
-if(window.Notebook){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab="nb";b.setAttribute("aria-selected","false");b.textContent="Sổ của tôi";$("#tabs").appendChild(b)}
-for(const[k,l]of[["listen","Chữa nghe"],["stats","Thống kê"],["rank","Xếp hạng"]]){const b=document.createElement("button");b.setAttribute("role","tab");b.dataset.tab=k;b.setAttribute("aria-selected","false");b.textContent=l;$("#tabs").appendChild(b)}
-$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   const tg=e.target,typing=tg&&(tg.tagName==="INPUT"&&tg.type!=="checkbox"&&tg.type!=="radio"||tg.tagName==="TEXTAREA"||tg.tagName==="SELECT");
   if($("#dlg").classList.contains("open")){if(e.key==="Escape")$("#dlg").classList.remove("open");return}
+  if(Shell.key(e))return;
   if(typing){
     if(e.key==="Escape"&&tg.id==="q"){tg.blur()}
     if(e.key==="Enter"&&tg.id==="ans"){e.preventDefault();answerQ(tg.value)}
@@ -1479,7 +1511,7 @@ document.addEventListener("keydown",e=>{
     if(!view.length)return;
     if(k==="j"||k==="ArrowDown"){e.preventDefault();S.cur=Math.min(view.length-1,S.cur+1);moveCur()}
     else if(k==="k"||k==="ArrowUp"){e.preventDefault();S.cur=Math.max(0,S.cur-1);moveCur()}
-    else if(k==="g"){S.cur=0;moveCur()}else if(k==="G"){S.cur=view.length-1;moveCur()}
+    else if(k==="g"){S.cur=0;moveCur()}else if(k==="f"){startFlash()}else if(k==="q"){e.preventDefault();startQuizTab()}else if(k==="G"){S.cur=view.length-1;moveCur()}
     else if(k==="Enter"){openDetail(view[S.cur].id)}
     else if(k==="x"){toggle(S.sel,view[S.cur].id);const r=document.querySelector(".row.cur .cb");if(r)r.checked=S.sel.has(view[S.cur].id);updateSelUI()}
     else if(k==="s"){toggle(S.star,view[S.cur].id);const r=document.querySelector(".row.cur .star");if(r)r.classList.toggle("on",S.star.has(view[S.cur].id));renderHead()}
@@ -1509,7 +1541,8 @@ document.addEventListener("keydown",e=>{
 });
 function moveCur(){const p=Math.floor(S.cur/S.lcfg.size);if(p!==S.page){S.page=p;drawPage();updateBar()}document.querySelectorAll(".row").forEach(r=>r.classList.toggle("cur",+r.dataset.i===S.cur));const c=document.querySelector(".row.cur");c&&c.scrollIntoView({block:"nearest"})}
 
-setTab("list");
+Shell.init({go:setTab,login:()=>setTab("rank")});
+setTab("today");
 restoreBank();
 if(window.Homework)Homework.onChange(()=>syncSoon());
 if(window.Notebook)Notebook.onChange(()=>syncSoon());

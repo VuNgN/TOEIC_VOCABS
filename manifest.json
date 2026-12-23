@@ -1,10 +1,10 @@
 {
-  "name": "Sổ tay TOEIC",
-  "short_name": "TOEIC",
+  "name": "Lề Vàng",
+  "short_name": "Lề Vàng",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f6f3ec",
-  "theme_color": "#0f6b62",
+  "background_color": "#fdfdfc",
+  "theme_color": "#2b2d33",
   "icons": [
     {
       "src": "icons/icon-192.png",

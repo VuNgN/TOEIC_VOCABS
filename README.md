@@ -1,4 +1,4 @@
-# Sổ tay TOEIC
+# Lề Vàng
 
 Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng, luyện đề Reading và chữa đề nghe.
 
@@ -6,17 +6,19 @@ Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng,
 
 **Mới dùng lần đầu?** Đọc [hướng dẫn cho người mới](https://vungn.github.io/TOEIC_VOCABS/huongdan.html).
 
-## Có gì trong sổ tay
+## Có gì trong Lề Vàng
 
-| Tab | Dùng để |
+| Mục | Dùng để |
 |---|---|
-| Danh sách từ | Tra, lọc, đánh dấu 362 từ TOEIC Reading; sao lưu/khôi phục tiến độ |
-| Flashcard | Lật thẻ, ôn theo lịch nhắc lại |
-| Luyện tập | Trắc nghiệm và gõ từ |
-| Luyện đề | Câu hỏi Reading, tính XP và streak, có tuỳ chọn đếm giờ từng câu |
-| Chữa nghe | Chép chính tả câu nghe, xem chỗ sai, xuất PDF gửi giáo viên |
-| Thống kê | Lịch streak, biểu đồ XP, cây của bạn |
-| Xếp hạng | Bảng xếp hạng (cần đăng nhập) |
+| Hôm nay | Việc cần làm trong ngày |
+| Từ vựng › Kho từ | Tra, lọc, đánh dấu 362 từ Reading; Ôn thẻ và Trắc nghiệm; sao lưu tiến độ |
+| Từ vựng › Sổ của tôi | Sổ từ riêng theo tài khoản Google |
+| Đọc › Luyện đề | Câu hỏi Reading, tính XP và streak, có đếm giờ từng câu |
+| Đọc › Chữa bài | Ghi lại vì sao sai, xuất PDF |
+| Nghe › Chữa đề nghe, Ôn câu sai | Chép chính tả câu nghe, xem chỗ sai, ôn lại theo lịch |
+| Tiến độ và xếp hạng | Streak, biểu đồ XP, cây, bảng xếp hạng (cần đăng nhập) |
+
+Phím `:` mở bảng lệnh, `g` rồi `h`/`t`/`d`/`n`/`p` để chuyển mục. Màu, chữ và thành phần giao diện: `levang.css` và `docs/design-kit/`.
 
 ## Chữa đề nghe
 
@@ -24,7 +26,7 @@ Nên dùng Chrome hoặc Edge trên máy tính.
 
 1. **Thêm file nghe** (MP3, M4A, WAV), mỗi lần một hoặc nhiều file. Tool tự cắt thành từng câu.
 2. **Chữa:** nghe, gõ những gì nghe được rồi chấm. Từ bỏ sót và nghe nhầm được tô màu. Bấm vào sóng âm để nghe từ vị trí đó.
-3. **Ôn lại:** câu dưới 90% hoặc đánh dấu ★ được nhắc sau 1, 3, 7 ngày ở mục **Ôn tập**.
+3. **Ôn lại:** câu dưới 90% hoặc đánh dấu ★ được nhắc sau 1, 3, 7 ngày ở mục **Ôn câu sai**.
 4. **Xuất PDF:** tick file, bấm **Xếp part & xuất PDF**, chọn Part 1–4, nhập tên đề cương và họ tên, rồi chọn **Lưu dưới dạng PDF** trong hộp thoại in.
 
 Danh sách file xếp theo ngày giờ thêm vào. Có thể đổi tên file và gắn nhãn để lọc.
@@ -66,8 +68,8 @@ Mọi thứ lưu trong trình duyệt đang dùng. Đổi máy, đổi trình du
 
 | Dữ liệu | Cách sao lưu |
 |---|---|
-| Tiến độ từ vựng, luyện đề, streak | **Sao lưu tiến độ** ở tab Danh sách từ (mã mã hoá, có thể lưu lên Firebase) |
-| Câu ôn nghe | **Sao lưu câu ôn** ở tab Chữa nghe |
+| Tiến độ từ vựng, luyện đề, streak | **Sao lưu tiến độ** ở Kho từ (mã mã hoá, có thể lưu lên Firebase) |
+| Câu ôn nghe | **Sao lưu câu ôn** ở Chữa đề nghe |
 | File nghe, danh sách file, phần đã chữa | Chưa sao lưu được. Xuất PDF để giữ lại phần đã chữa |
 
 ## Xếp hạng và sao lưu đám mây
@@ -80,10 +82,11 @@ Trang tĩnh, không cần build.
 
 | File | Nội dung |
 |---|---|
-| `index.html` | Sổ tay từ vựng, luyện đề, thống kê, xếp hạng |
+| `index.html` | Trang chính: Hôm nay, từ vựng, đọc, tiến độ |
 | `vocab.js`, `vocab-ets2023.js` | Dữ liệu từ vựng |
 | `exambank.js`, `bankcloud.js` | Câu hỏi Luyện đề không nằm trong repo: nạp từ file hoặc tải từ kho đề (xem FIREBASE_SETUP.md) |
-| `listening.html` | Giao diện chữa nghe (nằm trong tab Chữa nghe) |
+| `listening.html` | Giao diện chữa nghe (nằm trong mục Nghe) |
+| `shell.js`, `levang.css`, `theme.js` | Mục lục, bảng lệnh, màu sáng/tối |
 | `listening-core.js` | So từ, cắt câu, lịch ôn, gom số liệu cho PDF |
 | `tests/` | Kiểm thử cho `listening-core.js` |
 

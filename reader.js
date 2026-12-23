@@ -18,9 +18,9 @@
   const main = document.getElementById("main"), spots = new Map(); /* vị trí đang đọc, giữ qua các lần vẽ lại trang */
   const grid = () => main.querySelector(".exgrid.two.rd");
   const fit = () => {
-    const s = document.documentElement.style, nav = document.getElementById("tabs");
-    s.setProperty("--rdw", Math.min(1800, document.documentElement.clientWidth - 24) + "px");
-    if (nav) s.setProperty("--navh", nav.offsetHeight + "px");
+    const s = document.documentElement.style, page = main.closest(".wrap") && main.closest(".wrap").parentElement;
+    s.setProperty("--rdw", Math.min(1800, (page || document.documentElement).clientWidth - (page ? 56 : 24)) + "px");
+    s.setProperty("--navh", "0px");
   };
 
   function label(g) {
@@ -113,7 +113,7 @@
     main.querySelectorAll(".exgrid.two:not(.rd)").forEach(build);
     if (focus && !grid()) focus = false;
     document.body.classList.toggle("rd-on", !!grid());
-    if (grid()) fit(); /* các tab được thêm sau khi file này chạy */
+    if (grid()) fit();
     document.body.classList.toggle("rd-lock", focus);
   }
   fit();

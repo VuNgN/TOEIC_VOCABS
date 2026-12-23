@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chữa nghe · Sổ tay TOEIC</title>
+<title>Chữa nghe · Lề Vàng</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f6b62">
+<meta name="theme-color" content="#2b2d33">
+<script src="theme.js?v=1"></script>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f6f3ec;--card:#fffdf8;--ink:#1d2330;--mute:#5d6678;--line:#e3ddd0;--soft:#efe9dc;--acc:#0f6b62;--acc-ink:#fff;--acc-soft:#dff0ec;--warn:#a44b06;--warn-soft:#fdeede;--ok:#157347;--ok-soft:#dcf2e4;--bad:#b42318;--bad-soft:#fde4e1;--star:#e2a400}
 @media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1c2028;--ink:#eceff4;--mute:#9aa4b5;--line:#2c323d;--soft:#242a34;--acc:#4cc2b2;--acc-ink:#0b1f1c;--acc-soft:#173a36;--warn:#f0a35e;--warn-soft:#3a2a18;--ok:#5ed08e;--ok-soft:#173326;--bad:#ff8a80;--bad-soft:#3b1d1a;--star:#f2bd2e}}
@@ -152,11 +154,12 @@ body.embed header>div{display:none}
   #report .teacher>span{min-height:16mm;background:repeating-linear-gradient(transparent 0 7.6mm,#ccc 7.6mm 8mm)}
 }
 </style>
+<link rel="stylesheet" href="levang.css?v=1">
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div><h1>Chữa đề nghe TOEIC</h1><a href="index.html">← Sổ tay TOEIC</a></div>
+  <div><h1>Chữa đề nghe</h1><a href="index.html">← Lề Vàng</a></div>
   <nav>
     <button data-go="home">Chữa đề</button>
     <button data-go="review">Ôn tập <span id="due" class="count">0</span></button>
@@ -200,7 +203,8 @@ const saveLesson=(l=lesson)=>l&&lessons.includes(l)?tx('lessons','readwrite',s=>
 const saveCard=c=>tx('cards','readwrite',s=>s.put(c)).catch(fail);
 function dropCard(c){cards=cards.filter(x=>x!==c);badge();return tx('cards','readwrite',s=>s.delete(c.id)).catch(fail);}
 const dueCards=()=>cards.filter(c=>!c.done&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
-function badge(){const n=dueCards().length,e=$('#due');e.textContent=n;e.classList.toggle('zero',!n);}
+function badge(){const n=dueCards().length,e=$('#due');e.textContent=n;e.classList.toggle('zero',!n);
+  if(window.parent!==window)window.parent.postMessage({listenDue:n},'*');}
 
 /* ---------- nhận dạng giọng nói (chạy trong trình duyệt) ---------- */
 const WORKER=`
@@ -516,7 +520,7 @@ const PARTS=['Chưa xếp part','Part 1 · Photographs','Part 2 · Question-Resp
 function reportHTML(title,groups,r,who){
   const file=l=>{const x=LC.reportData(l.segs);
     return `<div class="file"><h3>${esc(l.name)}</h3>${x.items.map(articleHTML).join('')||'<p>Chưa chép hay đánh dấu đoạn nào.</p>'}</div>`;};
-  return `<h1>Bài chữa nghe TOEIC</h1>
+  return `<h1>Bài chữa nghe</h1>
     <table><tr><th>Học viên</th><td>${esc(who)}</td><th>Ngày xuất</th><td>${new Date().toLocaleDateString('vi-VN')}</td></tr>
     <tr><th>Đề cương</th><td colspan="3">${esc(title)}</td></tr>
     <tr><th>Số đoạn đã chép</th><td>${r.attempted}</td><th>Đúng trung bình (lần đầu)</th><td>${r.average===null?'—':pct(r.average)}</td></tr></table>
@@ -672,9 +676,10 @@ function render(){
 }
 function go(v){
   if(busy)return;reset();
-  if(v==='review')return startReview();
-  view=v;render();
+  if(v==='review'){startReview();return tell();}
+  view=v;render();tell();
 }
+function tell(){if(window.parent!==window)window.parent.postMessage({listenView:view==='review'?'review':'home'},'*');}
 const ACT={play:toggle,slow:()=>setSpeed(-0.1),fast:()=>setSpeed(0.1),
   loop:()=>{loop=!loop;audio.loop=loop;const b=$('[data-act=loop]');if(b)b.classList.toggle('on',loop);},
   mark:toggleMark,merge,split,check,edit:editScript,savescript:saveScript,next:()=>move(1),
@@ -743,6 +748,8 @@ document.addEventListener('keydown',e=>{
 if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
 window.addEventListener('message',e=>{if(e.source!==window.parent)return;
   if(e.data==='listen:pause')audio.pause();
+  else if(e.data==='listen:review'){if(view!=='review')go('review');}
+  else if(e.data==='listen:home'){if(view==='review'||view==='help')go('home');}
   else if(e.data&&e.data.view){const [top,bottom]=e.data.view;document.body.style.setProperty('--vtop',top+'px');document.body.style.setProperty('--vbot',bottom+'px');}});
 /* trong tab của sổ tay: báo chiều cao để khung dài bằng nội dung */
 if(document.body.classList.contains('embed'))new ResizeObserver(()=>parent.postMessage({listenHeight:Math.ceil($('.wrap').getBoundingClientRect().height)},'*')).observe($('.wrap'),{box:'border-box'});
@@ -752,6 +759,7 @@ if(document.body.classList.contains('embed'))new ResizeObserver(()=>parent.postM
     cards=await tx('cards','readonly',s=>s.getAll());
   }catch(e){fail(e);}
   render();
+  if(window.parent!==window)window.parent.postMessage({listenReady:true},'*');
 })();
 })();
 </script>

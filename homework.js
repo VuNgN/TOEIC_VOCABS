@@ -78,7 +78,7 @@
   function report(bank, test, sheet, who) {
     const parts = grouped(bank, test, sheet.sel);
     const sum = parts.map(p => `<tr><th>Part ${p.part}</th><td>${p.groups.flatMap(g => g.list).map(e => e.q.n).join(", ")}</td><td>${p.groups.reduce((s, g) => s + g.list.length, 0)} câu</td></tr>`).join("");
-    return `<header><h1>Chữa bài TOEIC Reading — ${esc(testName(test))}</h1>
+    return `<header><h1>Chữa bài Reading — ${esc(testName(test))}</h1>
       <div class="who">${who.name ? `Học viên: <b>${esc(who.name)}</b>` : ""}${who.cls ? ` · Lớp: <b>${esc(who.cls)}</b>` : ""} · Ngày: ${esc(who.date)}</div>
       <table class="sum">${sum}</table></header>` + parts.map(p => `<section><h2>Part ${p.part}</h2>${p.groups.map(g => {
       const tp = (sheet.passages || {})[g.item.id] || "";

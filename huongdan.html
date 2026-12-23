@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hướng dẫn · Sổ tay TOEIC</title>
+<title>Hướng dẫn · Lề Vàng</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0f6b62">
+<meta name="theme-color" content="#2b2d33">
+<script src="theme.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f3ec;--card:#fffdf8;--ink:#1d2330;--mute:#667085;--line:#e3ddd0;--soft:#efe9dc;--acc:#0f6b62}
-@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1c2028;--ink:#eceff4;--mute:#9aa4b5;--line:#2c323d;--soft:#242a34;--acc:#4cc2b2}}
+:root{--bg:#fdfdfc;--card:#fff;--ink:#23242a;--mute:#5c5f68;--line:#d9dbe0;--soft:#ecedef;--acc:#7a5200}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1d21;--card:#2a2c32;--ink:#ecedef;--mute:#a8abb5;--line:#41444d;--soft:#24262b;--acc:#f7cb45}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1c1d21;--card:#2a2c32;--ink:#ecedef;--mute:#a8abb5;--line:#41444d;--soft:#24262b;--acc:#f7cb45}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Be Vietnam Pro",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.65}
 .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 80px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px}
@@ -21,7 +23,7 @@ a{color:var(--acc);text-underline-offset:3px}
 .toc a{display:block;padding:6px 10px;border-radius:9px;color:var(--mute);text-decoration:none;font-size:14px}
 .toc a:hover{background:var(--soft);color:var(--ink)}
 article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 28px 30px;min-width:0}
-h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.3}
+h1,h2,h3{font-family:"Patrick Hand","Be Vietnam Pro",cursive;font-weight:400;line-height:1.3}
 h1{font-size:28px;margin:0 0 8px}
 h2{font-size:22px;margin:38px 0 10px;padding-top:18px;border-top:1px solid var(--line);scroll-margin-top:12px}
 h3{font-size:18px;margin:26px 0 6px}
@@ -35,14 +37,14 @@ th{background:var(--soft);font-weight:600}
 </head>
 <body>
 <div class="wrap">
-<aside><a class="back" href="./">← Về Sổ tay TOEIC</a><nav aria-label="Mục lục"><div class="toc">
+<aside><a class="back" href="./">← Về Lề Vàng</a><nav aria-label="Mục lục"><div class="toc">
 <ul>
 <li><a href="#bắt-đầu-trong-5-phút">Bắt đầu trong 5 phút</a></li>
 <li><a href="#học-từ-vựng">Học từ vựng</a></li>
 <li><a href="#luyện-đề-reading">Luyện đề Reading</a></li>
-<li><a href="#chữa-nghe">Chữa nghe</a></li>
-<li><a href="#bài-tập-chữa-câu-sai">Bài tập: chữa câu sai</a></li>
-<li><a href="#thống-kê-và-xếp-hạng">Thống kê và xếp hạng</a></li>
+<li><a href="#chữa-nghe">Chữa đề nghe</a></li>
+<li><a href="#bài-tập-chữa-câu-sai">Chữa bài: ghi lại câu sai</a></li>
+<li><a href="#thống-kê-và-xếp-hạng">Tiến độ và xếp hạng</a></li>
 <li><a href="#gợi-ý-lộ-trình-học">Gợi ý lộ trình học</a></li>
 <li><a href="#sao-lưu-dữ-liệu">Sao lưu dữ liệu</a></li>
 <li><a href="#phím-tắt">Phím tắt</a></li>
@@ -51,38 +53,39 @@ th{background:var(--soft);font-weight:600}
 </div>
 </nav></aside>
 <article>
-<h1>Hướng dẫn dùng Sổ tay TOEIC cho người mới</h1>
+<h1>Hướng dẫn dùng Lề Vàng cho người mới</h1>
 <h2 id="bắt-đầu-trong-5-phút">Bắt đầu trong 5 phút</h2>
-<p>Mở <a href="./">Sổ tay TOEIC</a> trên trình duyệt là học được ngay. Không cần cài đặt, từ vựng và chữa nghe không cần tài khoản.</p>
+<p>Mở <a href="./">Lề Vàng</a> trên trình duyệt là học được ngay. Không cần cài đặt, từ vựng và chữa nghe không cần tài khoản.</p>
 <ol>
-<li>Vào tab <strong>Flashcard</strong>, giữ nguyên chế độ <strong>Ôn tập thông minh</strong>, chọn 10 từ mới mỗi ngày.</li>
+<li>Vào màn <strong>Ôn thẻ</strong> (nút ở Hôm nay hoặc Kho từ), giữ nguyên chế độ <strong>Ôn tập thông minh</strong>, chọn 10 từ mới mỗi ngày.</li>
 <li>Bấm <strong>Bắt đầu</strong>. Đọc từ, tự nhớ nghĩa, bấm <code>Space</code> để lật thẻ.</li>
 <li>Tự chấm: <strong>Quên</strong>, <strong>Khó</strong>, <strong>Tốt</strong> hoặc <strong>Dễ</strong> (phím <code>1</code> đến <code>4</code>).</li>
 <li>Học hết bộ hôm nay, mai quay lại. Tool tự đưa lại những từ đến hạn.</li>
 </ol>
-<p>Muốn làm gì thì vào tab đó:</p>
+<p>Menu bên trái (trên điện thoại là thanh dưới cùng) chia theo việc: <strong>Hôm nay</strong>, <strong>Từ vựng</strong>, <strong>Đọc</strong>, <strong>Nghe</strong>. Gõ <code>:</code> để mở bảng lệnh và đi đâu cũng được.</p>
+<p>Muốn làm gì thì vào đó:</p>
 <div class="tw"><table>
 <thead>
 <tr>
 <th>Bạn muốn</th>
-<th>Tab</th>
+<th>Vào đâu</th>
 <th>Cần chuẩn bị</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Xem, tra từ</td>
-<td>Danh sách từ</td>
+<td>Kho từ</td>
 <td>Không</td>
 </tr>
 <tr>
 <td>Nhớ từ lâu</td>
-<td>Flashcard</td>
+<td>Ôn thẻ</td>
 <td>Không</td>
 </tr>
 <tr>
 <td>Kiểm tra đã nhớ chưa</td>
-<td>Luyện tập</td>
+<td>Trắc nghiệm</td>
 <td>Không</td>
 </tr>
 <tr>
@@ -92,17 +95,17 @@ th{background:var(--soft);font-weight:600}
 </tr>
 <tr>
 <td>Ghi chú lại câu Reading làm sai</td>
-<td>Bài tập</td>
+<td>Chữa bài</td>
 <td>Có đề trên máy (như Luyện đề)</td>
 </tr>
 <tr>
 <td>Chữa bài nghe</td>
-<td>Chữa nghe</td>
+<td>Chữa đề nghe</td>
 <td>File MP3, M4A hoặc WAV</td>
 </tr>
 <tr>
 <td>Xem tiến bộ</td>
-<td>Thống kê</td>
+<td>Tiến độ</td>
 <td>Không</td>
 </tr>
 <tr>
@@ -113,15 +116,15 @@ th{background:var(--soft);font-weight:600}
 </tbody>
 </table></div>
 <h2 id="học-từ-vựng">Học từ vựng</h2>
-<p>Đi theo thứ tự: chọn từ, học bằng Flashcard, rồi kiểm tra bằng Luyện tập.</p>
-<h3 id="danh-sách-từ-chọn-từ-để-học">Danh sách từ: chọn từ để học</h3>
+<p>Đi theo thứ tự: chọn từ, học bằng Ôn thẻ, rồi kiểm tra bằng Trắc nghiệm.</p>
+<h3 id="danh-sách-từ-chọn-từ-để-học">Kho từ: chọn từ để học</h3>
 <ol>
 <li>Gõ vào ô tìm kiếm (phím <code>/</code>) hoặc dùng bộ lọc để tìm từ.</li>
 <li>Bấm vào một từ để xem chi tiết.</li>
 <li><strong>Đánh dấu ★</strong> từ khó, <strong>Đánh dấu đã thuộc</strong> từ đã biết.</li>
-<li>Tick các từ muốn học riêng, rồi bấm <strong>Flashcard</strong> hoặc <strong>Luyện tập</strong> trên thanh chọn.</li>
+<li>Tick các từ muốn học riêng, rồi bấm <strong>Ôn thẻ</strong> hoặc <strong>Trắc nghiệm</strong> (phím <code>f</code> hoặc <code>q</code>).</li>
 </ol>
-<h3 id="flashcard-nhớ-từ">Flashcard: nhớ từ</h3>
+<h3 id="flashcard-nhớ-từ">Ôn thẻ: nhớ từ</h3>
 <p>Có hai chế độ:</p>
 <ul>
 <li><strong>Ôn tập thông minh</strong>: dùng hằng ngày. Chọn 5, 10, 20 hoặc 30 từ mới mỗi ngày; từ đến hạn ôn luôn hiện trước từ mới.</li>
@@ -164,7 +167,7 @@ th{background:var(--soft);font-weight:600}
 </tr>
 </tbody>
 </table></div>
-<h3 id="luyện-tập-kiểm-tra">Luyện tập: kiểm tra</h3>
+<h3 id="luyện-tập-kiểm-tra">Trắc nghiệm: kiểm tra</h3>
 <ol>
 <li>Chọn nguồn từ và số câu.</li>
 <li>Chọn dạng câu hỏi (chọn được nhiều dạng): Anh → Việt, Việt → Anh, điền vào chỗ trống, tìm từ đồng nghĩa, gõ từ theo nghĩa, nghe và gõ lại.</li>
@@ -194,7 +197,7 @@ th{background:var(--soft);font-weight:600}
 <p>Muốn tập căn giờ như thi thật thì tick <strong>⏱ Đếm giờ</strong>: Part 5 có 20 giây, Part 6 có 35 giây, Part 7 có 60 giây mỗi câu. Hết giờ bạn vẫn làm tiếp được, đồng hồ chuyển đỏ và đếm số giây bị lố.</p>
 <p>Với Part 6 và 7, bài đọc nằm cạnh câu hỏi. Bạn có thể phóng to bài, kéo vạch giữa để chia lại màn hình, hoặc bấm <strong>Tập trung</strong> để đọc toàn màn hình.</p>
 <p>Câu nạp từ file được quét từ PDF nên có thể sai chính tả. Một số đáp án và giải thích do AI giải; thấy lạ thì đối chiếu với đáp án chính thức.</p>
-<h2 id="chữa-nghe">Chữa nghe</h2>
+<h2 id="chữa-nghe">Chữa đề nghe</h2>
 <p>Bạn nghe từng câu, gõ lại những gì nghe được, tool tô màu chỗ bỏ sót và chỗ nghe nhầm. Nên dùng Chrome hoặc Edge trên máy tính.</p>
 <ol>
 <li><strong>Thêm file nghe</strong> (MP3, M4A, WAV), một hoặc nhiều file. Tool tự cắt thành từng câu và tự tạo script. Lần đầu cần mạng để tải mô hình nhận dạng.</li>
@@ -206,8 +209,8 @@ th{background:var(--soft);font-weight:600}
 <li><strong>Xuất PDF:</strong> tick các file, bấm <strong>Xếp part &amp; xuất PDF</strong>, xếp Part 1 đến 4, nhập tên đề cương và họ tên, rồi chọn <strong>Lưu dưới dạng PDF</strong> trong hộp thoại in.</li>
 </ol>
 <p>File nghe và việc tạo script đều chạy trong trình duyệt của bạn, file không bị gửi đi đâu.</p>
-<h2 id="bài-tập-chữa-câu-sai">Bài tập: chữa câu sai</h2>
-<p>Tab <strong>Bài tập</strong> gom những câu Reading bạn làm sai, cho bạn tự ghi chú từng câu rồi xuất thành một file PDF. Bạn có thể dùng bản PDF này nếu có nhu cầu nộp cho ai đó.</p>
+<h2 id="bài-tập-chữa-câu-sai">Chữa bài: ghi lại câu sai</h2>
+<p>Mục <strong>Chữa bài</strong> gom những câu Reading bạn làm sai, cho bạn tự ghi chú từng câu rồi xuất thành một file PDF. Bạn có thể dùng bản PDF này nếu có nhu cầu nộp cho ai đó.</p>
 <ol>
 <li>Chọn <strong>Bộ đề</strong>, điền <strong>Họ tên</strong> và <strong>Lớp</strong>.</li>
 <li>Chọn câu sai bằng một trong ba cách:<ul>
@@ -241,7 +244,7 @@ th{background:var(--soft);font-weight:600}
 <li>Bấm <strong>Xuất PDF</strong> để lưu lại.</li>
 </ol>
 <p>Ghi chú tự lưu trên trình duyệt. Muốn làm tiếp trên máy khác thì bấm <strong>Đăng nhập Google để đồng bộ</strong>.</p>
-<h2 id="thống-kê-và-xếp-hạng">Thống kê và xếp hạng</h2>
+<h2 id="thống-kê-và-xếp-hạng">Tiến độ và xếp hạng</h2>
 <p>Làm 10 câu Luyện đề mỗi ngày là giữ được streak. Điểm XP nuôi một cái cây, lớn dần từ Hạt giống đến Cổ thụ.</p>
 <div class="tw"><table>
 <thead>
@@ -282,18 +285,18 @@ th{background:var(--soft);font-weight:600}
 <li>Cứ 7 ngày liền được một lá chắn (tối đa 2), tự dùng khi bạn lỡ một ngày.</li>
 <li>Nghỉ từ 3 ngày cây sẽ héo, nhưng không mất XP.</li>
 </ul>
-<p>Tab <strong>Thống kê</strong> có lịch streak, XP 14 ngày và độ chính xác. Tab <strong>Xếp hạng</strong> cần đăng nhập và chọn biệt danh; chỉ XP, cấp, streak và biệt danh hiện lên bảng.</p>
+<p>Mục <strong>Tiến độ</strong> có lịch streak, XP 14 ngày và độ chính xác. Mục <strong>Xếp hạng</strong> cần đăng nhập và chọn biệt danh; chỉ XP, cấp, streak và biệt danh hiện lên bảng.</p>
 <h2 id="gợi-ý-lộ-trình-học">Gợi ý lộ trình học</h2>
 <p>Khoảng 30 phút mỗi ngày là đủ để dùng hết các phần chính. Thời lượng dưới đây là gợi ý, chỉnh theo lịch của bạn.</p>
 <p><strong>Tuần đầu, làm quen (15 phút/ngày)</strong></p>
 <ul>
-<li>Ngày 1: học 10 từ bằng Flashcard</li>
-<li>Ngày 2: ôn Flashcard, làm 10 câu Luyện tập từ vựng</li>
+<li>Ngày 1: học 10 từ bằng Ôn thẻ</li>
+<li>Ngày 2: ôn thẻ, làm 10 câu Trắc nghiệm</li>
 <li>Ngày 3: lấy đề, làm 10 câu Part 5</li>
 <li>Ngày 4: thêm một file nghe, chữa 5 câu</li>
 <li>Ngày 5: làm một bài Part 6</li>
 <li>Ngày 6: làm một bài Part 7</li>
-<li>Ngày 7: chọn câu sai, ghi chú ở tab Bài tập, xuất PDF thử</li>
+<li>Ngày 7: chọn câu sai, ghi chú ở mục Chữa bài, xuất PDF thử</li>
 </ul>
 <p><strong>Từ tuần thứ hai (30 phút/ngày)</strong></p>
 <div class="tw"><table>
@@ -306,7 +309,7 @@ th{background:var(--soft);font-weight:600}
 <tbody>
 <tr>
 <td>10 phút</td>
-<td>Flashcard: ôn từ đến hạn + từ mới</td>
+<td>Ôn thẻ: ôn từ đến hạn + từ mới</td>
 </tr>
 <tr>
 <td>10 phút</td>
@@ -314,7 +317,7 @@ th{background:var(--soft);font-weight:600}
 </tr>
 <tr>
 <td>10 phút</td>
-<td>Chữa nghe: câu mới hoặc câu đến hạn ở mục Ôn tập</td>
+<td>Nghe: câu mới hoặc câu đến hạn ở mục Ôn câu sai</td>
 </tr>
 <tr>
 <td>Cuối tuần</td>
@@ -334,15 +337,15 @@ th{background:var(--soft);font-weight:600}
 <tbody>
 <tr>
 <td>Từ vựng, luyện đề, streak</td>
-<td>Tab Danh sách từ → <strong>Sao lưu tiến độ</strong> (lấy mã hoặc lưu lên đám mây)</td>
+<td>Kho từ → <strong>Sao lưu tiến độ</strong> (lấy mã hoặc lưu lên đám mây)</td>
 </tr>
 <tr>
-<td>Ghi chú ở tab Bài tập</td>
+<td>Ghi chú ở mục Chữa bài</td>
 <td><strong>Đăng nhập Google để đồng bộ</strong>, hoặc xuất PDF</td>
 </tr>
 <tr>
 <td>Câu ôn nghe</td>
-<td>Tab Chữa nghe → <strong>Sao lưu câu ôn</strong></td>
+<td>Chữa đề nghe → <strong>Sao lưu câu ôn</strong></td>
 </tr>
 <tr>
 <td>File nghe và phần đã chữa</td>
@@ -362,17 +365,27 @@ th{background:var(--soft);font-weight:600}
 </thead>
 <tbody>
 <tr>
-<td>Danh sách từ</td>
+<td>Mọi nơi</td>
+<td><code>:</code> / <code>g</code> rồi <code>h</code> <code>t</code> <code>d</code> <code>n</code> <code>p</code></td>
+<td>Bảng lệnh / tới Hôm nay, Kho từ, Luyện đề, Chữa đề nghe, Tiến độ</td>
+</tr>
+<tr>
+<td>Kho từ</td>
+<td><code>f</code> <code>q</code></td>
+<td>Ôn thẻ / Trắc nghiệm</td>
+</tr>
+<tr>
+<td>Kho từ</td>
 <td><code>j</code> <code>k</code> / <code>g</code> <code>G</code></td>
 <td>Xuống, lên / đầu, cuối</td>
 </tr>
 <tr>
-<td>Danh sách từ</td>
+<td>Kho từ</td>
 <td><code>Enter</code> / <code>/</code></td>
 <td>Mở từ / tìm kiếm</td>
 </tr>
 <tr>
-<td>Danh sách từ</td>
+<td>Kho từ</td>
 <td><code>x</code> <code>s</code> <code>m</code></td>
 <td>Chọn / đánh dấu ★ / đã thuộc</td>
 </tr>
@@ -382,12 +395,12 @@ th{background:var(--soft);font-weight:600}
 <td>Từ trước, từ sau / đóng</td>
 </tr>
 <tr>
-<td>Flashcard</td>
+<td>Ôn thẻ</td>
 <td><code>Space</code> / <code>1</code>–<code>4</code> / <code>p</code></td>
 <td>Lật / chấm mức nhớ / phát âm</td>
 </tr>
 <tr>
-<td>Luyện tập</td>
+<td>Trắc nghiệm</td>
 <td><code>1</code>–<code>4</code> / <code>Enter</code></td>
 <td>Chọn đáp án / câu tiếp</td>
 </tr>
@@ -397,32 +410,32 @@ th{background:var(--soft);font-weight:600}
 <td>Chọn đáp án / nộp, câu tiếp</td>
 </tr>
 <tr>
-<td>Bài tập</td>
+<td>Chữa bài</td>
 <td><code>h</code> <code>l</code> / <code>j</code> <code>k</code></td>
 <td>Trang trước, sau / câu sau, trước</td>
 </tr>
 <tr>
-<td>Bài tập</td>
+<td>Chữa bài</td>
 <td><code>f</code> / <code>g</code> <code>G</code></td>
 <td>Tập trung / lên đầu, xuống cuối</td>
 </tr>
 <tr>
-<td>Chữa nghe</td>
+<td>Chữa đề nghe</td>
 <td><code>j</code> <code>k</code> / <code>H</code> <code>L</code></td>
 <td>Câu sau, trước / file trước, sau</td>
 </tr>
 <tr>
-<td>Chữa nghe</td>
+<td>Chữa đề nghe</td>
 <td><code>r</code> / <code>[</code> <code>]</code> / <code>l</code></td>
 <td>Nghe lại / chậm, nhanh / lặp</td>
 </tr>
 <tr>
-<td>Chữa nghe</td>
+<td>Chữa đề nghe</td>
 <td><code>i</code> / <code>e</code> / <code>m</code></td>
 <td>Gõ / sửa script / đánh dấu khó</td>
 </tr>
 <tr>
-<td>Chữa nghe</td>
+<td>Chữa đề nghe</td>
 <td><code>?</code></td>
 <td>Xem toàn bộ phím tắt</td>
 </tr>

@@ -106,8 +106,11 @@
     const ids = Object.keys(data.folders).sort((a, b) => data.folders[a].name.localeCompare(data.folders[b].name));
     el.innerHTML = `${host.syncHtml()}<div class="card nbc"><p><b>Folder của bạn</b></p>
       <p><input data-name placeholder="Tên folder mới" maxlength="60"> ${btn("data-new", "Tạo")} ${btn("data-imp", "Nhập folder từ file", "pri")}<input type="file" data-file accept=".json,application/json" hidden></p></div>` +
-      (ids.map(id => `<div class="card nbc"><p><b>${esc(data.folders[id].name)}</b> <span class="hint">${data.folders[id].words.length} từ</span></p>
-        <p>${btn(`data-open="${esc(id)}"`, "Mở", "pri")} ${btn(`data-ren="${esc(id)}"`, "Đổi tên", "ghost")} ${btn(`data-del="${esc(id)}"`, "Xoá", "ghost")}</p></div>`).join("") || '<p class="hint">Chưa có folder nào.</p>');
+      (ids.length ? `<div class="shelf">${ids.map(id => {
+        const f = data.folders[id], n = f.words.length, done = f.words.filter(w => f.prog && f.prog[w.w] && f.prog[w.w].l > 0).length, pct = n ? Math.round(done / n * 100) : 0;
+        return `<div class="cover"><button type="button" class="book" data-open="${esc(id)}" aria-label="Mở ${esc(f.name)}"><span class="label"><b>${esc(f.name)}</b><small>${n} từ</small></span></button>
+        <div class="bar"><i style="width:${pct}%"></i></div><div class="acts"><span>Đã thuộc ${pct}%</span>${btn(`data-ren="${esc(id)}"`, "Đổi tên", "ghost")}${btn(`data-del="${esc(id)}"`, "Xoá", "ghost")}</div></div>`;
+      }).join("")}</div>` : '<p class="hint">Chưa có folder nào.</p>');
     $("[data-new]").onclick = () => { if (str($("[data-name]").value)) { addFolder($("[data-name]").value); render(el); } };
     const file = $("[data-file]");
     $("[data-imp]").onclick = () => file.click();

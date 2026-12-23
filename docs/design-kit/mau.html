@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu màn mới, kit Lề Vàng</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="kit.css">
+</head>
+<body class="sk">
+<!-- Màn mới: chép file này, đổi aria-current, thay phần trong .sk-noi-dung và gợi ý ở .sk-vim -->
+<div class="sk-khung">
+  <nav class="sk-mucluc" aria-label="Mục lục">
+    <div class="sk-nhan"><img src="logo.svg" alt="" width="30" height="30"><b>Lề Vàng</b><span class="sk-mo">Của: Tên bạn</span></div>
+    <a class="sk-cha" href="#">Hôm nay</a>
+    <a class="sk-cha" href="#">Từ vựng</a>
+    <div class="sk-con"><a href="#" aria-current="page">Kho từ <small>547</small></a><a href="#">Sổ của tôi <small>3</small></a></div>
+    <a class="sk-cha" href="#">Đọc</a>
+    <div class="sk-con"><a href="#">Luyện đề</a><a href="#">Chữa bài</a></div>
+    <a class="sk-cha" href="#">Nghe</a>
+    <div class="sk-con"><a href="#">Chữa đề nghe</a><a href="#">Ôn câu sai <small>5</small></a></div>
+    <div class="sk-chan"><a href="#">Tiến độ và xếp hạng</a><a href="#">Hướng dẫn</a><a href="#" id="doi">Đổi sáng/tối</a></div>
+  </nav>
+  <main class="sk-giay">
+    <div class="sk-noi-dung">
+      <header><h1>Kho từ</h1><p class="sk-mo">Các thành phần của kit, ghép thành một màn mẫu.</p></header>
+      <div class="sk-phan"><a href="#" aria-current="page">Kho từ</a><a href="#">Sổ của tôi</a></div>
+      <label class="sk-tim"><input type="search" placeholder="Tìm từ hoặc nghĩa tiếng Việt" aria-label="Tìm từ"></label>
+
+      <section class="sk-the sk-viec sk-viec--uutien">
+        <input type="checkbox" aria-label="Xong việc này">
+        <div><h2>Ôn 12 từ đến hạn</h2><p class="sk-mo">Từ vựng, khoảng 4 phút</p></div>
+        <button class="sk-nut sk-nut--chinh sk-day">Ôn thẻ <kbd>↵</kbd></button>
+      </section>
+
+      <section class="sk-bang">
+        <div class="sk-chon">Đã chọn 1 từ <button class="sk-nut sk-day">Trắc nghiệm <kbd>t</kbd></button></div>
+        <label class="sk-dong is-tro"><input type="checkbox" checked><b>schedule</b><span>lịch trình; lên lịch</span><small>99×</small></label>
+        <label class="sk-dong"><input type="checkbox"><b>project</b><span>dự án</span><small>95×</small></label>
+      </section>
+
+      <section class="sk-the">
+        <p class="sk-mo">Script gốc</p>
+        <p>Where should I send the <ins>revised</ins> budget <ins>report</ins>?</p>
+        <p class="sk-chua">Sót đuôi -ed và từ "report" ở cuối câu.</p>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="sk-vim"><b>NORMAL</b><span>~/từ-vựng/kho-từ</span><span class="sk-day">j k lên xuống</span><span>x chọn</span><span>/ tìm</span></div>
+<nav class="sk-duoi" aria-label="Mục chính"><a href="#">Hôm nay</a><a href="#" aria-current="page">Từ vựng</a><a href="#">Đọc</a><a href="#">Nghe</a></nav>
+<script>
+document.getElementById("doi").addEventListener("click", e => {
+  e.preventDefault();
+  const h = document.documentElement;
+  const toi = h.dataset.theme ? h.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  h.dataset.theme = toi ? "light" : "dark";
+});
+</script>
+</body>
+</html>
