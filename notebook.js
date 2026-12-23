@@ -7,7 +7,7 @@
   let uid = null, data = null, changed = () => {};
 
   const str = v => (typeof v === "string" ? v.trim() : "");
-  const WORD = ["w", "pos", "q", "vi", "ctx", "note", "fam", "ex", "ans", "fix"];
+  const WORD = ["w", "pos", "q", "ipa", "vi", "ctx", "note", "fam", "ex", "ans", "fix"];
   /* -> folder đã làm sạch, ném Error nếu file không đúng */
   function parse(o) {
     const bad = m => { throw new Error(m); };
@@ -46,7 +46,9 @@
   /* nhập folder; trùng tên thì thay nội dung, giữ tiến độ ôn */
   function putFolder(f) {
     const id = findByName(f.name) || newId();
-    data.folders[id] = Object.assign({}, f, { prog: (data.folders[id] || {}).prog || {} });
+    const old = data.folders[id] || {}, has = new Set(f.words.map(w => w.w.toLowerCase()));
+    const words = f.words.concat((old.words || []).filter(w => !has.has(w.w.toLowerCase())));
+    data.folders[id] = Object.assign({}, f, { words, prog: old.prog || {} });
     persist();
     return id;
   }
@@ -91,7 +93,7 @@
     blank(w) && `<p>Ví dụ: ${esc(w.ex.replace("___", w.ans))}</p>`,
     w.fix && `<p style="color:var(--bad)">Lưu ý: ${esc(w.fix)}</p>`
   ].filter(Boolean).join("");
-  const head = w => `<b style="font-size:1.15em">${esc(w.w)}</b> <span class="hint">${esc(w.pos)}${w.q ? " · câu " + esc(w.q) : ""}</span>`;
+  const head = w => `<b style="font-size:1.15em">${esc(w.w)}</b> <span class="hint">${w.ipa ? "/" + esc(w.ipa) + "/ " : ""}${esc(w.pos)}${w.q ? " · câu " + esc(w.q) : ""}</span>`;
   const btn = (id, label, cls) => `<button class="btn sm ${cls || ""}" ${id}>${label}</button>`;
 
   function render(target, h) {
@@ -130,7 +132,7 @@
       try {
         const f = parse(JSON.parse(await file.files[0].text()));
         if (uid !== owner) return;
-        if (findByName(f.name) && !confirm(`Đã có folder “${f.name}”. Thay nội dung? Tiến độ ôn được giữ.`)) return;
+        if (findByName(f.name) && !confirm(`Đã có folder “${f.name}”. Cập nhật từ file? Tiến độ ôn và từ bạn tự thêm được giữ.`)) return;
         putFolder(f); render(el); host.toast(`Đã nhập ${f.words.length} từ vào “${f.name}”.`);
       } catch (e) { host.toast(e instanceof SyntaxError ? "File này không đọc được." : e.message); }
     };

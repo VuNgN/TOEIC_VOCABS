@@ -36,3 +36,11 @@ test('a word from a mistake goes into the named folder once', () => {
   NB.setUser(null);
   assert.strictEqual(NB.addWord('Sổ lỗi sai', { w: 'x', vi: 'y' }), null);
 });
+test("giữ phiên âm; nhập lại không mất từ tự thêm", () => {
+  N.setUser("ipa");
+  const id = N.putFolder(N.parse({ ...file, words: [{ w: "inform", vi: "thông báo", ipa: "ɪnˈfɔːrm" }] }));
+  assert.equal(N.getData().folders[id].words[0].ipa, "ɪnˈfɔːrm");
+  N.addWord("ETS2023-01", { w: "extra", vi: "thêm" });
+  N.putFolder(N.parse(file));
+  assert.deepEqual(N.getData().folders[id].words.map(w => w.w), ["inform", "extra"]);
+});
