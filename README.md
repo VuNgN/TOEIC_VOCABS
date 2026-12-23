@@ -13,8 +13,8 @@ Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng,
 | Hôm nay | Việc cần làm trong ngày |
 | Từ vựng › Kho từ | Tra, lọc, đánh dấu 362 từ Reading; Ôn thẻ và Trắc nghiệm; sao lưu tiến độ |
 | Từ vựng › Sổ của tôi | Sổ từ riêng theo tài khoản Google |
-| Đọc › Luyện đề | Câu hỏi Reading, tính XP và streak, có đếm giờ từng câu |
-| Đọc › Chữa bài | Ghi lại vì sao sai, xuất PDF |
+| Đọc › Luyện đề | Câu hỏi Reading kèm phiếu tô đáp án, tính XP và streak, có đếm giờ từng câu |
+| Đọc › Chữa bài | Ghi "Vì sao mình sai?" kèm nhãn lỗi, thêm từ vào sổ, xuất PDF |
 | Nghe › Chữa đề nghe, Ôn câu sai | Chép chính tả câu nghe, xem chỗ sai, ôn lại theo lịch |
 | Tiến độ và xếp hạng | Streak, biểu đồ XP, cây, bảng xếp hạng (cần đăng nhập) |
 

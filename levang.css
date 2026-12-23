@@ -95,14 +95,38 @@ body.rd-lock .statusline,body.rd-lock .botbar,body.rd-lock .rail{display:none}
 body.embed header [data-go=home],body.embed header [data-go=review]{display:none}
 
 /* ---------- Hôm nay ---------- */
-.today{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.today{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) 280px;align-items:start}
+.today .tasks,.today .side{display:grid;gap:14px;min-width:0}
+.today .card{margin:0}
 .task{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:16px 20px}
 .task.first{border:2px solid var(--gold-line)}
-.task .tx{flex:1;min-width:180px}
+.tick{width:24px;height:24px;flex:none;border:2px solid var(--gold-line);border-radius:6px;display:grid;place-items:center;font-weight:700}
+.task.done .tick{background:var(--gold);color:var(--on-gold)}
+.task .tx{flex:1;min-width:140px}
 .task h2{margin:0;font-size:25px;line-height:1.25}
 .task p{margin:0;color:var(--mute);font-size:13px}
 .task.done h2{text-decoration:line-through;color:var(--mute)}
-.today .game{margin:0}
+.streak{padding:16px 18px}.streak h2{margin:0 0 10px;font-size:25px}.streak .hint{margin:8px 0 0}
+.today .side .game{display:block;text-align:center}.today .side .ginfo{text-align:left}.today .side .plant{margin:0 auto}
+@media (max-width:1099px){.today{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- phiếu tô đáp án ---------- */
+.exsplit{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
+@media (max-width:1099px){.exsplit{grid-template-columns:minmax(0,1fr)}}
+.omrbox{padding:14px 14px 10px;border:2px solid var(--gold-line)}
+.omrbox h2{margin:0;font-size:23px}
+.omrbox summary{cursor:pointer;font-weight:600}
+.omr{list-style:none;margin:8px 0 0;padding:0;max-height:440px;overflow:auto}
+.omr li{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:8px}
+.omr li.cur{background:var(--pick)}
+.omr button{font:12px var(--f-mono);color:var(--ink);background:var(--card);cursor:pointer}
+.omr .num{border:0;background:none;width:30px;text-align:left;padding:4px 0}
+.omr .bub{width:30px;height:30px;flex:none;border-radius:50%;border:1.5px solid var(--gold-line);padding:0}
+.omr .bub.fill{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.omr .bub.ok{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.omr .bub.no{background:var(--warn);border-color:var(--warn);color:var(--card)}
+.omr .mk{color:var(--warn);font-size:13px;white-space:nowrap}
+#dlgbox input,#dlgbox textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 6px}
 
 /* ---------- Kho từ, thẻ, sổ ---------- */
 .row.cur{background:var(--pick);box-shadow:inset 3px 0 0 var(--gold-line)}

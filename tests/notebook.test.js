@@ -26,3 +26,13 @@ test("folder đã xoá không sống lại khi trộn", () => {
   const base = { nb: { folders: { x: { name: "x", words: [] } } } };
   assert.deepEqual(merge(base, { nb: { folders: {} } }, base).nb.folders, {});
 });
+test('a word from a mistake goes into the named folder once', () => {
+  const NB = require('../notebook.js');
+  NB.setUser('u-add');
+  assert.strictEqual(NB.addWord('Sổ lỗi sai', { w: 'before', vi: 'trước khi', note: 'before + V-ing' }), true);
+  assert.strictEqual(NB.addWord('Sổ lỗi sai', { w: 'Before', vi: 'trước khi' }), false);
+  const f = Object.values(NB.getData().folders).find(x => x.name === 'Sổ lỗi sai');
+  assert.deepStrictEqual(f.words.map(w => [w.w, w.vi, w.note]), [['before', 'trước khi', 'before + V-ing']]);
+  NB.setUser(null);
+  assert.strictEqual(NB.addWord('Sổ lỗi sai', { w: 'x', vi: 'y' }), null);
+});

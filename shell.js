@@ -37,8 +37,9 @@
   ];
   const HINTS = {
     list: ["j k di chuyển", "x chọn", "f ôn thẻ", "q trắc nghiệm", "/ tìm"],
-    flash: ["space lật", "1-4 chấm", "p phát âm"],
-    exam: ["a-d chọn", "enter nộp", "f tập trung"],
+    flash: ["space lật", "1-3 chấm", "p phát âm"],
+    exam: ["a-d tô đáp án", "j k đổi câu", "enter nộp", "f cờ / tập trung"],
+    hw: ["j k câu sau, trước", "i viết ghi chú", "a thêm vào sổ"],
     listen: ["j k đổi câu", "space dừng", "r nghe lại", "? phím tắt"]
   };
   const fold = s => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();

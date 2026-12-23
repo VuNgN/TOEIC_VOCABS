@@ -171,7 +171,7 @@ mark{background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius
 .fcbtns .grade{min-width:92px;display:flex;flex-direction:column;gap:2px;align-items:center;padding:9px 12px}
 .fcbtns .grade small{font-size:11px;opacity:.75}
 .fcbtns kbd{font-size:11px;padding:0 5px;margin-right:3px;background:rgba(0,0,0,.06)}
-.grade.again{border-color:#d96b5f;color:#b3402f}.grade.hard{border-color:#d9a24a;color:#8a5d10}.grade.good{border-color:#5b9a6b;color:#2f6b3e}.grade.easy{border-color:#5a86c9;color:#2d5596}
+.grade.again{border-color:var(--warn);color:var(--warn)}.grade.hard{border-color:var(--gold-line);color:var(--acc)}.grade.good{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
 /* quiz */
 .q{padding:22px}
 .q .qtype{color:var(--mute);font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600}
@@ -276,8 +276,8 @@ body.rd-lock{overflow:hidden}
 html{scrollbar-gutter:stable}
 .nbc{padding:14px 16px;margin:10px 0}.nbc input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
 </style>
-<link rel="stylesheet" href="homework.css?v=4">
-<link rel="stylesheet" href="levang.css?v=1">
+<link rel="stylesheet" href="homework.css?v=5">
+<link rel="stylesheet" href="levang.css?v=2">
 </head>
 <body class="lv">
 <nav class="rail" id="rail" aria-label="Mục lục"></nav>
@@ -307,13 +307,13 @@ html{scrollbar-gutter:stable}
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="exambank.js?v=2" onerror="void 0"></script>
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
-<script src="homework.js?v=6" onerror="void 0"></script>
+<script src="homework.js?v=7" onerror="void 0"></script>
 <script src="sync.js?v=1" onerror="void 0"></script>
-<script src="notebook.js?v=2" onerror="void 0"></script>
+<script src="notebook.js?v=3" onerror="void 0"></script>
 <script src="reader.js?v=3" onerror="void 0"></script>
 <script src="examtimer.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
-<script src="shell.js?v=1"></script>
+<script src="shell.js?v=2"></script>
 <script>
 (function(){
 "use strict";
@@ -383,16 +383,20 @@ function route(){return S.tab==="listen"&&S.listenView==="review"?"review":S.tab
 /* ---------- HÔM NAY ---------- */
 function renderToday(){
   const p=srsPool(V),due=p.due.length,fresh=Math.min(Math.max(0,S.fcfg.newPerDay-newToday()),p.fresh.length),g=gday(),left=Math.max(0,GOAL-g.dayN),hear=S.listenDue||0;
+  const hwp=window.Homework&&BANK.length?Homework.pending(BANK):null;
   const tasks=[
     {id:"cards",done:!due&&!fresh,h:due?`Ôn ${due} từ đến hạn`:fresh?`Học ${fresh} từ mới`:"Đã ôn xong thẻ hôm nay",p:due&&fresh?`Từ vựng, thêm ${fresh} từ mới`:"Từ vựng",b:"Ôn thẻ"},
     {id:"exam",done:!left,h:left?`Làm ${left} câu Luyện đề`:`Đủ ${GOAL} câu đề hôm nay`,p:"Đọc, giữ streak và nuôi cây",b:left?"Làm đề":"Làm thêm"},
     {id:"review",done:!hear,h:hear?`Nghe lại ${hear} câu chưa đạt`:"Không có câu nghe nào đến hạn",p:"Nghe, lịch ôn 1, 3, 7 ngày",b:hear?"Ôn câu":"Chữa đề mới",to:hear?"review":"listen"},
-    {id:"hw",done:false,h:"Chữa câu Reading làm sai",p:"Ghi lại vì sao sai, xuất PDF khi cần",b:"Mở"}];
+    {id:"hw",done:false,h:hwp?`Chữa tiếp Test ${esc(hwp.test)}`:"Chữa câu Reading làm sai",p:hwp?`Đọc, còn ${hwp.n} câu sai chưa ghi chú`:"Ghi lại vì sao sai, xuất PDF khi cần",b:hwp?"Chữa tiếp":"Mở"}];
   tasks.sort((a,b)=>a.done-b.done);
   S.gain=null;
-  $("#main").innerHTML=`<div class="today">${tasks.map((t,i)=>`<section class="card task${t.done?" done":i?"":" first"}"><div class="tx"><h2>${t.h}</h2><p>${t.p}</p></div><button class="btn${!i&&!t.done?" pri":""}" data-task="${t.id}" data-to="${t.to||""}">${t.b}</button></section>`).join("")}${gameCard()}</div>`;
+  const st=streakNow(),W=10;
+  $("#main").innerHTML=`<div class="today"><div class="tasks">${tasks.map((t,i)=>`<section class="card task${t.done?" done":i?"":" first"}"><span class="tick" role="img" aria-label="${t.done?"Đã xong":"Chưa xong"}">${t.done?"✓":""}</span><div class="tx"><h2>${t.h}</h2><p>${t.p}</p></div><button class="btn${!i&&!t.done?" pri":""}" data-task="${t.id}" data-to="${t.to||""}">${t.b}${!i&&!t.done?" <kbd>↵</kbd>":""}</button></section>`).join("")}</div>
+    <div class="side"><section class="card scard streak"><h2>Chuỗi ${st} ngày</h2><svg class="hm" viewBox="0 0 ${22+W*18} 128" role="img" aria-label="Lịch luyện đề ${W} tuần gần nhất">${heatmap(W)}</svg><p class="hint">Hôm nay ${Math.min(g.dayN,GOAL)}/${GOAL} câu đề.</p></section>${gameCard()}</div></div>`;
   document.querySelectorAll("[data-task]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.task;
+    if(id==="hw"&&hwp)Homework.open(hwp.test);
     if(id!=="cards")return setTab(b.dataset.to||id);
     if(!due&&!fresh)return startFlash("view");
     S.fcfg.src="all";S.fcfg.mode="srs";S.fc=null;setTab("flash");const st=$("#fstart");st&&st.click();
@@ -782,16 +786,19 @@ const progSwitch=()=>`<div class="seg-top" role="group"><button data-prog="stats
 $("#main").addEventListener("click",e=>{const b=e.target.closest("[data-prog]");if(b)setTab(b.dataset.prog)});
 const dmy=d=>{const t=new Date(d*DAY);return `${String(t.getUTCDate()).padStart(2,"0")}/${String(t.getUTCMonth()+1).padStart(2,"0")}`};
 const EMO=["🌰","🌱","🌿","🪴","🌸","🍎","🌳"];
+/* lịch luyện đề W tuần, thứ Hai ở trên cùng */
+function heatmap(W){
+  const g=gday(),d=today(),gl=x=>g.log[x]||[0,0,0,0],s0=d-((d+3)%7)-(W-1)*7;let hm="";
+  for(let c=0;c<W;c++)for(let r=0;r<7;r++){const day=s0+c*7+r;if(day>d)continue;const e=gl(day),q=e[0],lv=q>=GOAL?3:q>=5?2:q>=1?1:0;
+    hm+=`<rect class="l${lv}${day===d?" tdy":""}" x="${22+c*18}" y="${r*18+2}" width="14" height="14" rx="3"><title>${dmy(day)}: ${q} câu đề, +${e[2]} XP${q>=GOAL?" ✓ đạt mục tiêu":""}</title></rect>`}
+  return hm+["T2","T4","T6"].map((t,i)=>`<text x="0" y="${i*36+13}">${t}</text>`).join("");
+}
 function renderStats(){
   const g=gday(),d=today(),L=lvOf(g.xp),k=stageOf(L),a=lvT(L),z=lvT(L+1),st=streakNow(),lg=g.log,gl=x=>lg[x]||[0,0,0,0];
   const keys=Object.keys(lg).map(Number),goalDays=keys.filter(x=>lg[x][0]>=GOAL).length;
   let last30=0,avg7=0;for(let i=0;i<30;i++){if(gl(d-i)[0]>=GOAL)last30++;if(i<7)avg7+=gl(d-i)[2]}avg7/=7;
   const need=z-g.xp,eta=avg7>0?Math.ceil(need/avg7):null;
-  /* heatmap 15 tuần, thứ Hai ở trên cùng */
-  const W=15,s0=d-((d+3)%7)-(W-1)*7;let hm="";
-  for(let c=0;c<W;c++)for(let r=0;r<7;r++){const day=s0+c*7+r;if(day>d)continue;const e=gl(day),q=e[0],lv=q>=GOAL?3:q>=5?2:q>=1?1:0;
-    hm+=`<rect class="l${lv}${day===d?" tdy":""}" x="${22+c*18}" y="${r*18+2}" width="14" height="14" rx="3"><title>${dmy(day)}: ${q} câu đề, +${e[2]} XP${q>=GOAL?" ✓ đạt mục tiêu":""}</title></rect>`}
-  hm+=["T2","T4","T6"].map((t,i)=>`<text x="0" y="${i*36+13}">${t}</text>`).join("");
+  const W=15,hm=heatmap(W);
   /* cột XP 14 ngày */
   const D=14;let mx=1;for(let i=0;i<D;i++)mx=Math.max(mx,gl(d-i)[2]);let bars="";
   for(let i=0;i<D;i++){const day=d-(D-1-i),v=gl(day)[2],h=Math.round(v/mx*80);
@@ -943,7 +950,7 @@ function srsPool(words){
          fresh:words.filter(v=>!S.srs[v.w])}
 }
 function srsCounts(){const t=today();let due=0,mature=0,n=0;for(const k in S.srs){const x=S.srs[k];n++;if(x.due<=t)due++;if(x.int>=21)mature++}return{due,mature,n}}
-const GRADES=[["Quên","again"],["Khó","hard"],["Tốt","good"],["Dễ","easy"]];
+const GRADES=[["Chưa nhớ","again"],["Hơi nhớ","hard"],["Nhớ rồi","good"]];
 
 /* ---------- FLASHCARD ---------- */
 function renderFlash(){
@@ -961,8 +968,8 @@ function renderFlash(){
       <label class="opt"><input type="radio" name="dir" value="vi2en" ${c.dir==="vi2en"?"checked":""}> Nghĩa tiếng Việt → nhớ từ</label></div></div>
     <label class="opt" style="width:max-content"><input type="checkbox" id="fshuf" ${c.shuffle?"checked":""}> Xáo trộn thứ tự (từ mới / chế độ tự do)</label>
     <div><button class="btn pri" id="fstart">Bắt đầu</button></div></section>
-    <p class="hint"><b>Cách hoạt động:</b> sau khi lật thẻ, tự chấm mức nhớ. <b>Quên</b>: thẻ quay lại trong buổi học và ngày mai ôn lại · <b>Khó</b>: lặp sớm · <b>Tốt</b>: khoảng cách tăng dần (1 → 3 ngày → ×hệ số) · <b>Dễ</b>: nhảy xa hơn. Thẻ “đến hạn” luôn được ưu tiên trước từ mới. Đã nhớ vững: ${cnt.mature}/${cnt.n} từ đã học.</p>
-    <p class="hint">Phím tắt: <kbd>Space</kbd> lật thẻ · <kbd>1</kbd> Quên · <kbd>2</kbd> Khó · <kbd>3</kbd> Tốt · <kbd>4</kbd> Dễ (hoặc <kbd>←</kbd> quên, <kbd>→</kbd> tốt) · <kbd>p</kbd> phát âm. Chế độ tự do: <kbd>→</kbd> nhớ rồi · <kbd>←</kbd> chưa nhớ.</p></div>`;
+    <p class="hint"><b>Cách hoạt động:</b> sau khi lật thẻ, tự chấm mức nhớ. <b>Chưa nhớ</b>: thẻ quay lại trong buổi học và ngày mai ôn lại · <b>Hơi nhớ</b>: lặp sớm · <b>Nhớ rồi</b>: khoảng cách tăng dần (1 → 3 ngày → ×hệ số). Thẻ “đến hạn” luôn được ưu tiên trước từ mới. Đã nhớ vững: ${cnt.mature}/${cnt.n} từ đã học.</p>
+    <p class="hint">Phím tắt: <kbd>Space</kbd> lật thẻ · <kbd>1</kbd> Chưa nhớ · <kbd>2</kbd> Hơi nhớ · <kbd>3</kbd> Nhớ rồi (hoặc <kbd>←</kbd> chưa nhớ, <kbd>→</kbd> nhớ rồi) · <kbd>p</kbd> phát âm. Chế độ tự do: <kbd>→</kbd> nhớ rồi · <kbd>←</kbd> chưa nhớ.</p></div>`;
   const upd=()=>{
     const mode=document.querySelector("input[name=fmode]:checked").value;
     const w=srcWords($("#fsrc").value),p=srsPool(w),npd=+document.querySelector("input[name=npd]:checked").value;
@@ -989,7 +996,7 @@ function drawFlash(){
     const t=today();let tom=0;for(const k in S.srs)if(S.srs[k].due<=t+1)tom++;
     const p=srs?srsPool((f.pool||[]).map(id=>V[id])):null;
     const more=srs&&p.fresh.length;
-    $("#main").innerHTML=`<div class="fc-wrap"><section class="card score"><div class="num">${f.total}/${f.total}</div><p>${srs?"Xong buổi ôn hôm nay! ":"Bạn đã đi hết bộ thẻ. "}Số lần bấm “${srs?"Quên":"chưa nhớ"}”: <b>${f.again}</b>.</p>
+    $("#main").innerHTML=`<div class="fc-wrap"><section class="card score"><div class="num">${f.total}/${f.total}</div><p>${srs?"Xong buổi ôn hôm nay! ":"Bạn đã đi hết bộ thẻ. "}Số lần bấm “Chưa nhớ”: <b>${f.again}</b>.</p>
       ${srs?`<p class="hint">Dự kiến cần ôn tới ngày mai: <b>${tom}</b> thẻ.</p>`:""}
       <div class="opts" style="justify-content:center">${more?`<button class="btn pri" id="fmore">Học thêm 10 từ mới</button>`:""}${srs?"":`<button class="btn pri" id="fagain">Học lại bộ này</button>`}<button class="btn" id="fback">Chọn bộ khác</button></div></section></div>`;
     const ag=$("#fagain");if(ag)ag.onclick=()=>{f.deck=shuffle(srcWords(c.src).map(v=>v.id));f.i=0;f.flip=false;f.total=f.deck.length;f.done=0;f.again=0;drawFlash()};
@@ -1140,6 +1147,40 @@ function nextQ(){S.qz.i++;drawQ()}
 
 /* ---------- EXAM (luyện đề) ---------- */
 const LET="ABCD";
+const flags=()=>S.ex.flag||(S.ex.flag={});
+/* phiếu chỉ tô các câu làm trong phiên này, để làm lại không bị lộ đáp án */
+const filled=()=>S.exsess.done||(S.exsess.done={});
+/* mọi câu của Part đang làm trong đề đang mở, theo thứ tự số câu */
+function sheetRows(){
+  const c=S.excfg,q=S.exq;if(!q)return[];
+  return BANK.filter(it=>it.part===q.it.part&&String(it.test)===String(q.it.test))
+    .flatMap(it=>it.qs.map((qq,qi)=>({it,qi,n:qq.n,key:it.id+"#"+qq.n}))).sort((a,b)=>a.n-b.n);
+}
+function curN(){const q=S.exq,open=q.picks.find(i=>q.sel[q.it.qs[i].n]===undefined);return q.it.qs[open===undefined||q.picks.length===1?q.picks[0]:open].n}
+function goRow(r){
+  if(!r)return;
+  if(S.exq&&S.exq.it===r.it&&S.exq.picks.includes(r.qi))return;
+  const c=S.excfg,all=c.all&&r.it.part!==5;
+  S.gain=null;S.exq={it:r.it,picks:all?r.it.qs.map((_,i)=>i):[r.qi],sel:{},done:false,main:r.qi};renderExam();
+}
+function stepExam(d){const rows=sheetRows(),q=S.exq,n=q.it.qs[d>0?q.picks[q.picks.length-1]:q.picks[0]].n,i=rows.findIndex(r=>r.n===n);goRow(rows[i+d])}
+function toggleFlag(){const k=S.exq.it.id+"#"+curN(),f=flags();if(f[k])delete f[k];else f[k]=1;save();renderExam()}
+function sheetHtml(){
+  const q=S.exq,here=new Set(q.picks.map(i=>q.it.qs[i].n)),f=flags();
+  return `<ol class="omr">${sheetRows().map(r=>{
+    const past=filled()[r.key],on=here.has(r.n),qq=r.it.qs[r.qi];
+    const chosen=on?q.sel[r.n]:past?past.p:undefined,res=on?(q.done?q.sel[r.n]===qq.a:null):past?past.ok:null;
+    return `<li class="${on?"cur":""}"><button class="num" data-row="${r.n}" title="Tới câu ${r.n}">${r.n}</button>${[0,1,2,3].map(k=>`<button class="bub${chosen===k?(res===null?" fill":res?" ok":" no"):""}" data-row="${r.n}" data-bub="${k}" aria-label="Câu ${r.n}, đáp án ${LET[k]}" aria-pressed="${chosen===k}">${LET[k]}</button>`).join("")}<span class="mk">${f[r.key]?"⚑":""}</span></li>`}).join("")}</ol>`;
+}
+function bindSheet(){
+  const rows=sheetRows(),box=$(".omr");if(!box)return;
+  box.querySelectorAll("[data-row]").forEach(b=>b.onclick=()=>{
+    const r=rows.find(x=>x.n===+b.dataset.row),k=b.dataset.bub;
+    goRow(r);
+    if(k!==undefined&&!S.exq.done){S.exq.sel[r.n]=+k;renderExam()}
+  });
+  const cur=box.querySelector("li.cur");if(cur)box.scrollTop=Math.max(0,cur.offsetTop-box.offsetTop-box.clientHeight/3);
+}
 function entries(){
   const c=S.excfg;const out=[];
   for(const it of BANK){
@@ -1203,6 +1244,7 @@ function renderExam(){
   if(!q){html+=`<div class="card empty">Không có câu nào khớp lựa chọn này.</div>${bankCard()}</div>`;$("#main").innerHTML=html;bindExamBar();bindBankCard();return}
   const it=q.it,act=q.picks.map(i=>it.qs[i].n);
   const hasDocs=it.docs.length>0;
+  if(!hasDocs)html+=`<div class="exsplit"><div>`;
   html+=`<div class="exgrid${hasDocs?" two":""}">`;
   if(hasDocs)html+=`<section class="card pass"><div class="qh" style="font-size:12px;color:var(--mute);font-weight:600;margin-bottom:8px">Questions ${it.range[0]}${it.range[1]>it.range[0]?"–"+it.range[1]:""} · Test ${it.test}</div>${it.docs.map(d=>docHtml(d,act,it.part)).join("")}</section>`;
   html+=`<div>`;
@@ -1228,13 +1270,19 @@ function renderExam(){
     html+=`</section>`;
   }
   const allAns=q.picks.every(i=>q.sel[it.qs[i].n]!==undefined);
-  html+=`<div class="exfoot">${q.done?`<button class="btn pri" id="exnext">Tiếp tục → (Enter)</button>`:`<button class="btn pri" id="exsubmit" ${allAns?"":"disabled"}>Nộp đáp án (Enter)</button>`}</div>
-   <p class="disc">${it.imported?"Đáp án lấy từ bộ đề bạn đã nạp. Câu hỏi được quét từ bản PDF nên có thể sai chính tả.":"Đáp án và giải thích do Claude tự giải từ đề (PDF không kèm đáp án). Có thể có sai sót — nếu thấy đáp án lạ, hãy đối chiếu với đáp án chính thức."}</p></div></div></div>`;
+  html+=`<div class="exfoot"><button class="btn" id="exflag" aria-pressed="${!!flags()[it.id+"#"+curN()]}">⚑ ${flags()[it.id+"#"+curN()]?"Bỏ cờ":"Cắm cờ xem lại"}${hasDocs?"":" <kbd>f</kbd>"}</button>${q.done?`<button class="btn pri" id="exnext">Tiếp tục → (Enter)</button>`:`<button class="btn pri" id="exsubmit" ${allAns?"":"disabled"}>Nộp đáp án (Enter)</button>`}</div>
+   <p class="disc">${it.imported?"Đáp án lấy từ bộ đề bạn đã nạp. Câu hỏi được quét từ bản PDF nên có thể sai chính tả.":"Đáp án và giải thích do Claude tự giải từ đề (PDF không kèm đáp án). Có thể có sai sót — nếu thấy đáp án lạ, hãy đối chiếu với đáp án chính thức."}</p></div></div>`;
+  const sheet=`<h2>Phiếu trả lời</h2><p class="hint">Test ${esc(it.test)} · Part ${it.part}. Bấm số để tới câu, bấm ô để tô.</p>${sheetHtml()}`;
+  if(!hasDocs)html+=`</div><aside class="card omrbox">${sheet}</aside></div>`;
+  else html+=`<details class="card omrbox" id="omrd"${S.omrOpen?" open":""}><summary>Phiếu trả lời</summary>${sheet}</details>`;
+  html+=`</div>`;
   html+=bankCard();
   html+=`<p class="disc copyright">© Các câu hỏi và đoạn văn trong phần Luyện đề thuộc bản quyền của <b>ETS (Educational Testing Service)</b>, trích từ sách ETS TOEIC Reading. Chỉ dùng cho mục đích tự học cá nhân, phi thương mại. TOEIC là nhãn hiệu đã đăng ký của ETS. Trang này không liên kết với hay được ETS bảo trợ.</p>`;
   $("#main").innerHTML=html;bindExamBar();bindBankCard();
   document.querySelectorAll(".choice[data-q]").forEach(b=>b.onclick=()=>{if(S.exq.done)return;S.exq.sel[+b.dataset.q]=+b.dataset.k;renderExam()});
   const sb=$("#exsubmit");if(sb)sb.onclick=submitExam;
+  bindSheet();$("#exflag").onclick=toggleFlag;
+  const od=$("#omrd");if(od)od.ontoggle=()=>{S.omrOpen=od.open;if(od.open)bindSheet()};
   const nb=$("#exnext");if(nb){nb.onclick=nextExam;nb.focus({preventScroll:true})}
 }
 function bindExamBar(){
@@ -1268,8 +1316,31 @@ function rebuildBank(){
   if(S.excfg.test&&BANK.length&&!BANK.some(i=>String(i.test)===String(S.excfg.test)))S.excfg.test="";
   if(S.exq&&!BANK.includes(S.exq.it))S.exq=null;
 }
+/* "Thêm vào sổ" từ câu sai: điền sẵn đáp án đúng, nghĩa lấy từ Kho từ nếu có */
+function addWordDlg(e,note){
+  const data=window.Notebook&&Notebook.getData();
+  if(!data){toast(FB.cfg?"Đăng nhập Google để dùng Sổ của tôi.":"Bản này chưa cấu hình đăng nhập.");return}
+  const ans=e.q.o[e.q.a],known=V.find(v=>v.w.toLowerCase()===ans.trim().toLowerCase());
+  const names=Object.values(data.folders).map(f=>f.name),def="Sổ lỗi sai";
+  $("#dlgbox").innerHTML=`<h3>Thêm vào sổ</h3>
+    <label class="k">Sổ</label><input id="awf" list="awl" value="${def}"><datalist id="awl">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+    <label class="k">Từ hoặc cụm từ</label><input id="aww" value="${esc(ans)}">
+    <label class="k">Nghĩa</label><input id="awv" value="${esc(known?known.vi:"")}" placeholder="Nghĩa tiếng Việt">
+    <label class="k">Ghi chú</label><textarea id="awn" rows="3">${esc(note.note||"")}</textarea>
+    <div class="row2" style="margin-top:12px"><button class="btn" id="awx">Huỷ</button><button class="btn pri" id="awok">Thêm vào sổ</button></div>`;
+  $("#dlg").classList.add("open");
+  const close=()=>$("#dlg").classList.remove("open");
+  $("#awx").onclick=close;
+  $("#awok").onclick=()=>{
+    const name=$("#awf").value.trim()||def,w=$("#aww").value.trim(),vi=$("#awv").value.trim();
+    if(!w||!vi){toast("Cần cả từ và nghĩa.");return}
+    const ok=Notebook.addWord(name,{w,vi,note:$("#awn").value.trim(),ctx:e.q.q||"",q:String(e.q.n)});
+    close();toast(ok?`Đã thêm “${w}” vào ${name}.`:`“${w}” đã có trong ${name}.`);
+  };
+  (known?$("#awok"):$("#awv")).focus();
+}
 function renderHomework(){
-  Homework.render($("#main"),{bank:BANK,stats:S.ex.stats,toast,docHtml,openKho:()=>{KHO.open=true;setTab("exam")},syncHtml,bindSync});
+  Homework.render($("#main"),{bank:BANK,stats:S.ex.stats,toast,docHtml,addWord:addWordDlg,openKho:()=>{KHO.open=true;setTab("exam")},syncHtml,bindSync});
 }
 /* ---------- đồng bộ tiến độ + ghi chú giữa các thiết bị ---------- */
 const SY={t:null,job:Promise.resolve(),at:0,err:"",off:false};
@@ -1438,7 +1509,7 @@ function submitExam(){
     const s=S.ex.stats[key]||(S.ex.stats[key]={c:0,x:0});
     gameExam(ok?(s.c?4:s.x?8:10):2,ok);
     if(ok){s.c++;S.exsess.c++}else{s.x++;S.exsess.x++}
-    s.last=ok;
+    s.last=ok;filled()[key]={p:q.sel[qq.n],ok};
   }
   save();renderHead();renderExam();const L1=lvOf(S.game.xp);if(L1>L0)toast(`🎉 Cây lên cấp ${L1}!`+(stageOf(L1)>stageOf(L0)?` Giờ là “${STAGES[stageOf(L1)][1]}”`:""));
 }
@@ -1467,7 +1538,7 @@ window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!
   if(d.listenReady){S.listenReady=true;if(S.tab==="listen")tellView();return}
   if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
   if(d.listenTop&&!f.hidden&&f.getBoundingClientRect().top<0)f.scrollIntoView()});
-function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=13"}
+function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=14"}
 /* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
 window.addEventListener("load",()=>setTimeout(loadListen,300));
 function tellView(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:"+(S.listenView||"home"),"*")}
@@ -1506,6 +1577,7 @@ document.addEventListener("keydown",e=>{
     return}
   if(S.tab==="hw"){if(window.Homework&&Homework.key(k))e.preventDefault();return}
   if(S.tab==="nb"){if(tg&&tg.tagName==="BUTTON"&&(k==="Enter"||k===" "))return;if(window.Notebook&&Notebook.key(k))e.preventDefault();return}
+  if(S.tab==="today"&&k==="Enter"&&tg.tagName!=="BUTTON"&&tg.tagName!=="A"&&tg.tagName!=="SUMMARY"){const b=$(".task.first [data-task]");if(b){e.preventDefault();b.click()}return}
   if(S.tab==="list"){
     if(k==="/"){e.preventDefault();const q=$("#q");q&&q.focus();return}
     if(!view.length)return;
@@ -1521,7 +1593,7 @@ document.addEventListener("keydown",e=>{
       if(k==="p")say(V[S.fc.deck[S.fc.i]].w);
       else if(k===" "||k==="ArrowUp"||k==="ArrowDown"){e.preventDefault();flipFc()}
       else if(!S.fc.flip){if(k==="Enter"){e.preventDefault();flipFc()}}
-      else if(/^[1-4]$/.test(k))fcAnswer(+k-1);
+      else if(/^[1-3]$/.test(k))fcAnswer(+k-1);
       else if(k==="ArrowLeft"||k==="h")fcAnswer(0);
       else if(k==="ArrowRight"||k==="l"||k==="Enter"){e.preventDefault();fcAnswer(2)}
     }
@@ -1529,6 +1601,8 @@ document.addEventListener("keydown",e=>{
   }else if(S.tab==="exam"&&S.exq){
     const q=S.exq;
     if(k==="Enter"||k===" "){e.preventDefault();if(e.repeat)return;q.done?nextExam():submitExam()}
+    else if(k==="j"||k==="k"){e.preventDefault();stepExam(k==="j"?1:-1)}
+    else if(k==="f"&&!q.it.docs.length){e.preventDefault();toggleFlag()}
     else if(!q.done){
       const idx={a:0,b:1,c:2,d:3,"1":0,"2":1,"3":2,"4":3}[k.toLowerCase()];
       if(idx!==undefined){const t=q.picks.map(i=>q.it.qs[i]).find(x=>q.sel[x.n]===undefined)||q.it.qs[q.picks[0]];q.sel[t.n]=idx;renderExam()}

@@ -51,3 +51,8 @@ test('pages: five Part 5 questions each, one passage each for Part 6 and 7', () 
     [[5, [101, 102, 103, 104, 105]], [5, [106, 107]], [7, [147, 148]], [7, [149, 150]]]);
   assert.deepStrictEqual(H.paginate([]), []);
 });
+test('mistake tags count as a note and reach the report', () => {
+  const s = { sel: ['p5#101'], notes: { 'p5#101': { tags: ['Giới từ', 'Đọc vội'] } }, passages: {} };
+  assert.deepStrictEqual(H.unfinished(BANK, '2023-2', s), []);
+  assert.ok(H.report(BANK, '2023-2', s, { name: '', cls: '', date: '' }).includes('Giới từ, Đọc vội'));
+});

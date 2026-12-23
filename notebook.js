@@ -56,6 +56,16 @@
   function renameFolder(id, name) { if (data.folders[id] && str(name)) { data.folders[id].name = str(name); persist(); } }
   function removeFolder(id) { delete data.folders[id]; persist(); }
 
+  /* thêm một từ (từ câu chữa sai); null nếu chưa đăng nhập, false nếu đã có */
+  function addWord(name, word) {
+    if (!data) return null;
+    const id = addFolder(name), f = data.folders[id];
+    const x = parse({ kind: "toeic-notebook", name: "x", words: [word] }).words[0];
+    if (f.words.some(y => y.w.toLowerCase() === x.w.toLowerCase())) return false;
+    f.words.push(x); persist();
+    return true;
+  }
+
   /* ---------- giao diện ---------- */
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -263,7 +273,7 @@
     return false;
   }
 
-  const api = { parse, setUser, getData, setData, addFolder, putFolder, renameFolder, removeFolder, render, key, onChange: f => (changed = f) };
+  const api = { parse, setUser, getData, setData, addWord, addFolder, putFolder, renameFolder, removeFolder, render, key, onChange: f => (changed = f) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Notebook = api;
 })(typeof window !== "undefined" ? window : globalThis);

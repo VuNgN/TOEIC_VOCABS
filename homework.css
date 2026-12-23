@@ -14,7 +14,7 @@
 .hwquick input{flex:1;min-width:0}
 .hwmine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px;font-size:14px}
 .hwmine button{width:36px;height:32px;font:inherit;font-weight:700;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;cursor:pointer}
-.hwmine button[aria-pressed="true"]{background:#b42318;border-color:#b42318;color:#fff}
+.hwmine button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .hwmine span{margin-left:auto;color:var(--mute)}
 #hwpick{margin-top:12px}
 #hwpick>summary{cursor:pointer;font-weight:600;font-size:13.5px}
@@ -39,6 +39,14 @@
 .hwsyn,.hwto{display:flex;gap:8px;align-items:center;margin:4px 0}
 .hwsyn input,.hwto input{flex:1;min-width:0}
 .hwsp{margin-top:8px;width:max-content}
+.hwwhy{margin:16px 0 4px;font:400 22px/1.2 var(--f-head)}
+.hwq textarea[data-f="note"]{border:2px solid var(--gold-line);color:var(--warn)}
+.hwtags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.hwtags button{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--gold-line);border-radius:99px;padding:5px 13px;cursor:pointer}
+.hwtags button[aria-pressed="true"]{background:var(--gold);color:var(--on-gold);font-weight:600}
+.hwact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hwq{scroll-margin-top:12px}
+.hwq.cur{border:2px solid var(--gold-line)}
 #hwreport{display:none}
 @media print{
   @page{size:A4;margin:14mm}
