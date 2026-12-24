@@ -94,3 +94,27 @@ test('trang chữa nghe còn đủ định dạng in PDF',()=>{
   for(const rule of ['#report{display:none}','@media print','body.printing>*:not(#report){display:none!important}','#report article{','break-inside:avoid'])
     assert.ok(css.includes(rule),'thiếu '+rule);
 });
+test('sao lưu đầy đủ: đóng gói rồi mở lại giữ nguyên từng file',async()=>{
+  const files=[new Blob(['ID3-mot'],{type:'audio/mpeg'}),new Blob([new Uint8Array([0,255,10,13])],{type:'audio/wav'})];
+  const pack=C.packBackup({lessons:[{id:'a',name:'Đề số 1'}]},files);
+  const r=await C.readBackup(pack);
+  assert.equal(r.data.lessons[0].name,'Đề số 1');
+  assert.equal(r.files.length,2);
+  assert.equal(await r.files[0].text(),'ID3-mot');
+  assert.equal(r.files[0].type,'audio/mpeg');
+  assert.deepEqual([...new Uint8Array(await r.files[1].arrayBuffer())],[0,255,10,13]);
+});
+test('sao lưu đầy đủ: file lạ trả về null, file cụt thì báo lỗi',async()=>{
+  assert.equal(await C.readBackup(new Blob(['{"app":"toeic-listening"}'])),null);
+  const pack=C.packBackup({},[new Blob(['abcdef'])]);
+  await assert.rejects(C.readBackup(pack.slice(0,pack.size-2)));
+});
+test('nhập bản sao lưu không đè bài đã chữa trên máy',()=>{
+  const local={id:'a',name:'mới đổi',segs:[{start:0,end:2,text:'x',first:'local',score:1},{start:3,end:5,text:''},{start:6,end:8}]};
+  const old={id:'a',name:'cũ',segs:[{start:0,end:2,text:'y',first:'old',score:0},{start:3,end:5,text:'hello',first:'helo',typed:'helo',score:0.5,marked:true},{start:6,end:9,first:'khác đoạn'}]};
+  const m=C.mergeLesson(local,old);
+  assert.equal(m.name,'mới đổi');
+  assert.equal(m.segs[0].first,'local');assert.equal(m.segs[0].text,'x');
+  assert.deepEqual([m.segs[1].first,m.segs[1].score,m.segs[1].text,m.segs[1].marked],['helo',0.5,'hello',true]);
+  assert.equal(m.segs[2].first,undefined);
+});

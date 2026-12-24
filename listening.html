@@ -171,8 +171,8 @@ body.embed header>div{display:none}
 <div id="toast" role="status"></div>
 <div id="report"></div>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
-<input type="file" id="restore" accept=".json" hidden>
-<script src="listening-core.js?v=10"></script>
+<input type="file" id="restore" accept=".levang,.json" hidden>
+<script src="listening-core.js?v=11"></script>
 <script>
 (function(){
 'use strict';
@@ -377,7 +377,7 @@ function homeHTML(){
     ${days}
     ${sel.size?`<div class="card row pickbar"><b class="grow">Đã chọn ${sel.size} file</b>
       <button data-act="unpick" class="quiet">Bỏ chọn</button><button data-act="tag" class="quiet">Gắn nhãn</button><button class="pri" data-act="pdf">Xếp part &amp; xuất PDF <kbd>p</kbd></button></div>`:''}
-    <div class="row foot"><button data-act="backup" class="quiet">Sao lưu câu ôn</button><button data-act="restore" class="quiet">Nhập bản sao lưu</button></div>`;
+    <div class="row foot"><button data-act="backupall" class="quiet">Sao lưu tất cả (kèm file nghe)</button><button data-act="backup" class="quiet">Sao lưu câu ôn</button><button data-act="restore" class="quiet">Nhập bản sao lưu</button></div>`;
 }
 function nextFile(d){
   if(view!=='lesson')return;
@@ -492,8 +492,56 @@ async function backup(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'toeic-listening',cards:list})],{type:'application/json'}));
   a.download='cau-on-nghe.json';a.click();
 }
-async function restore(f){
+/* Sao lưu đầy đủ: mọi bài, file nghe và câu ôn vào một file. */
+async function backupAll(){
+  if(busy)return;
+  if(!lessons.length&&!cards.length){toast('Chưa có gì để sao lưu.');return;}
+  busy=true;toast('Đang gói file sao lưu…');
   try{
+    const files=[],list=[],cs=[];let lost=0;
+    for(const l of lessons){
+      const f=await tx('files','readonly',s=>s.get(l.id));
+      if(!f){lost++;continue;}
+      list.push(Object.assign(clean(l),{file:files.push(f)-1}));
+    }
+    for(const c of cards){const o=Object.assign({},c,{wav:files.push(c.wav)-1});delete o.before;cs.push(o);}
+    const blob=LC.packBackup({app:'toeic-listening',lessons:list,cards:cs},files);
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=`sao-luu-nghe-${new Date().toLocaleDateString('sv-SE')}.levang`;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    toast(`Đã gói ${list.length} bài, ${cs.length} câu ôn (${(blob.size/1048576).toFixed(1)} MB).${lost?` ${lost} bài không còn file nghe nên bị bỏ qua.`:''}`);
+  }catch(e){console.error(e);toast('Không tạo được file sao lưu.');}finally{busy=false;}
+}
+async function restoreAll(data,files){
+  let added=0,merged=0,n=0;
+  for(const item of data.lessons){
+    const l=Object.assign({},item),f=files[l.file];delete l.file;
+    const at=lessons.findIndex(x=>x.id===l.id);
+    if(at<0){
+      await tx('files','readwrite',s=>s.put(f,l.id));await tx('lessons','readwrite',s=>s.put(l));
+      lessons.push(l);added++;
+    }else{
+      if(!await tx('files','readonly',s=>s.get(l.id)))await tx('files','readwrite',s=>s.put(f,l.id));
+      const m=LC.mergeLesson(lessons[at],l);
+      await tx('lessons','readwrite',s=>s.put(clean(m)));lessons[at]=m;merged++;
+    }
+  }
+  for(const c of data.cards){
+    if(cards.some(x=>x.id===c.id))continue;
+    const o=Object.assign({},c,{wav:files[c.wav]});
+    await tx('cards','readwrite',s=>s.put(o));cards.push(o);n++;
+  }
+  lessons.sort((a,b)=>b.created-a.created);badge();render();
+  toast(`Đã khôi phục ${added} bài mới, ${n} câu ôn.${merged?` ${merged} bài đã có trên máy được giữ, chỉ bổ sung phần còn thiếu.`:''}`);
+}
+async function restore(f){
+  if(busy)return;busy=true;
+  try{
+    const full=await LC.readBackup(f);
+    if(full){
+      if(full.data.app!=='toeic-listening')throw new Error('sai file');
+      await restoreAll(full.data,full.files);return;
+    }
     const j=JSON.parse(await f.text());if(j.app!=='toeic-listening')throw new Error('sai file');
     let n=0;
     for(const c of j.cards){
@@ -501,7 +549,7 @@ async function restore(f){
       c.wav=await (await fetch(c.wav)).blob();cards.push(c);await saveCard(c);n++;
     }
     badge();toast(`Đã nhập ${n} câu.`);
-  }catch(e){toast('Không đọc được file sao lưu này.');}
+  }catch(e){console.error(e);toast('Không đọc được file sao lưu này.');}finally{busy=false;}
 }
 
 /* ---------- bản PDF gửi cô (in ra PDF bằng trình duyệt) ---------- */
@@ -685,7 +733,7 @@ const ACT={play:toggle,slow:()=>setSpeed(-0.1),fast:()=>setSpeed(0.1),
   mark:toggleMark,merge,split,check,edit:editScript,savescript:saveScript,next:()=>move(1),
   filter:()=>{onlyMarked=!onlyMarked;render();},
   forget:()=>{const c=item();if(c&&confirm('Bỏ câu này khỏi danh sách ôn?')){dropCard(c);reset();queue.splice(qi,1);qi=Math.min(qi,queue.length-1);if(qi<0)qi=0;render();}},
-  backup,restore:()=>$('#restore').click(),pdf:openArrange,print:exportPDF,toexport:toExport,tag:tagPicked,unpick:()=>{sel.clear();render();},prevfile:()=>nextFile(-1),nextfile:()=>nextFile(1)};
+  backup,backupall:backupAll,restore:()=>$('#restore').click(),pdf:openArrange,print:exportPDF,toexport:toExport,tag:tagPicked,unpick:()=>{sel.clear();render();},prevfile:()=>nextFile(-1),nextfile:()=>nextFile(1)};
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;

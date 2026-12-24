@@ -75,7 +75,7 @@ Mọi thứ lưu trong trình duyệt đang dùng. Đổi máy, đổi trình du
 |---|---|
 | Tiến độ từ vựng, luyện đề, streak | **Sao lưu tiến độ** ở Kho từ (mã mã hoá, có thể lưu lên Firebase) |
 | Câu ôn nghe | **Sao lưu câu ôn** ở Chữa đề nghe |
-| File nghe, danh sách file, phần đã chữa | Chưa sao lưu được. Xuất PDF để giữ lại phần đã chữa |
+| File nghe, danh sách file, phần đã chữa, câu ôn | **Sao lưu tất cả (kèm file nghe)** ở Chữa đề nghe; khôi phục bằng **Nhập bản sao lưu** |
 
 ## Xếp hạng và sao lưu đám mây
 

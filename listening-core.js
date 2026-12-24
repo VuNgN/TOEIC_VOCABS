@@ -124,6 +124,35 @@ function examReport(lessons){
   return {parts,count:all.length,attempted:done.length,marked:all.filter(i=>i.marked).length,
     average:done.length?done.reduce((a,i)=>a+i.first.score,0)/done.length:null};
 }
-const api={guessPart,partOf,arrange,groupByDay,examReport,tokenize,diffWords,segment,splitPoint,schedule,encodeWav,reportData};
+/* Bản sao lưu đầy đủ: 8 byte nhận dạng, 4 byte độ dài phần mô tả, mô tả JSON, rồi nối tiếp các file.
+   Không đổi sang base64 nên vài trăm MB file nghe vẫn đóng gói được. */
+const MAGIC='LEVANG01';
+function packBackup(data,files){
+  const head=new TextEncoder().encode(JSON.stringify({data,files:files.map(f=>({size:f.size,type:f.type}))}));
+  const len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,head.length,true);
+  return new Blob([MAGIC,len,head,...files],{type:'application/octet-stream'});
+}
+async function readBackup(blob){
+  if(await blob.slice(0,8).text()!==MAGIC)return null;
+  const n=new DataView(await blob.slice(8,12).arrayBuffer()).getUint32(0,true);
+  const head=JSON.parse(await blob.slice(12,12+n).text());
+  let at=12+n;
+  const files=head.files.map(f=>{const part=blob.slice(at,at+f.size,f.type);at+=f.size;return part;});
+  if(at!==blob.size)throw new Error('file sao lưu bị thiếu');
+  return {data:head.data,files};
+}
+/* Gộp bài trong bản sao lưu vào bài đang có: chỉ lấp chỗ trống, việc đã làm trên máy được giữ. */
+function mergeLesson(local,backup){
+  const key=s=>s.start.toFixed(2)+'-'+s.end.toFixed(2),old=new Map(backup.segs.map(s=>[key(s),s]));
+  return Object.assign({},local,{segs:local.segs.map(s=>{
+    const b=old.get(key(s));if(!b)return s;
+    const m=Object.assign({},s);
+    if(!m.text&&b.text){m.text=b.text;m.edited=b.edited;}
+    if(m.first===undefined&&m.score===undefined)['first','score','typed'].forEach(k=>{if(b[k]!==undefined)m[k]=b[k];});
+    if(b.marked)m.marked=true;
+    return m;
+  })});
+}
+const api={packBackup,readBackup,mergeLesson,guessPart,partOf,arrange,groupByDay,examReport,tokenize,diffWords,segment,splitPoint,schedule,encodeWav,reportData};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LC=api;
 })(this);

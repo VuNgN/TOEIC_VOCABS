@@ -1568,7 +1568,7 @@ window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!
   if(d.listenReady){S.listenReady=true;if(S.tab==="listen")tellView();return}
   if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
   if(d.listenTop&&!f.hidden&&f.getBoundingClientRect().top<0)f.scrollIntoView()});
-function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=16"}
+function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=17"}
 /* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
 window.addEventListener("load",()=>setTimeout(loadListen,300));
 function tellView(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:"+(S.listenView||"home"),"*")}
