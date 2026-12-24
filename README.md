@@ -14,11 +14,16 @@ Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng,
 | Từ vựng › Kho từ | Tra, lọc, đánh dấu 362 từ Reading; Ôn thẻ và Trắc nghiệm; sao lưu tiến độ |
 | Từ vựng › Sổ của tôi | Sổ từ riêng theo tài khoản Google |
 | Đọc › Luyện đề | Câu hỏi Reading kèm phiếu tô đáp án, tính XP và streak, có đếm giờ từng câu |
+| Đọc › Thi thử | Làm liền Part 5, Part 5+6 hoặc cả bài Reading theo giờ; nộp xong mới thấy đáp án, câu sai đưa sang Chữa bài |
 | Đọc › Chữa bài | Ghi "Vì sao mình sai?" kèm nhãn lỗi, thêm từ vào sổ, xuất PDF |
 | Nghe › Chữa đề nghe, Ôn câu sai | Chép chính tả câu nghe, xem chỗ sai, ôn lại theo lịch |
-| Tiến độ và xếp hạng | Streak, biểu đồ XP, cây, bảng xếp hạng (cần đăng nhập) |
+| Tiến độ và xếp hạng | Streak, biểu đồ XP, cây, điểm yếu (nhãn lỗi hay gặp, điểm thi thử gần đây), bảng xếp hạng (cần đăng nhập) |
 
 Phím `:` mở bảng lệnh, `g` rồi `h`/`t`/`d`/`n`/`p` để chuyển mục. Màu, chữ và thành phần giao diện: `levang.css` và `docs/design-kit/`.
+
+## Dùng khi không có mạng
+
+Mở tool một lần lúc có mạng, sau đó trình duyệt giữ lại trang để mở được khi mất mạng. Đăng nhập, đồng bộ, xếp hạng, tải đề từ cloud và tải mô hình tạo script vẫn cần mạng.
 
 ## Chữa đề nghe
 

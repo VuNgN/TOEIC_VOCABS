@@ -56,3 +56,11 @@ test('mistake tags count as a note and reach the report', () => {
   assert.deepStrictEqual(H.unfinished(BANK, '2023-2', s), []);
   assert.ok(H.report(BANK, '2023-2', s, { name: '', cls: '', date: '' }).includes('Giới từ, Đọc vội'));
 });
+test('wrong answers from a mock exam are added once with the chosen letter', () => {
+  H.setData({ name: '', cls: '', sheets: {} });
+  H.addWrong([{ test: '1', key: 'a#101', pick: 'C' }, { test: '1', key: 'a#102', pick: '' }]);
+  H.addWrong([{ test: '1', key: 'a#101', pick: 'C' }]);
+  const s = H.getData().sheets['1'];
+  assert.deepStrictEqual(s.sel, ['a#101', 'a#102']);
+  assert.strictEqual(s.notes['a#101'].pick, 'C');
+});

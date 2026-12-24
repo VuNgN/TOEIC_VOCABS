@@ -4,7 +4,7 @@
   const GROUPS = [
     { id: "today", name: "Hôm nay", path: "hôm-nay", items: [] },
     { id: "vocab", name: "Từ vựng", path: "từ-vựng", items: [["list", "Kho từ", "kho-từ"], ["nb", "Sổ của tôi", "sổ"]] },
-    { id: "read", name: "Đọc", path: "đọc", items: [["exam", "Luyện đề", "luyện-đề"], ["hw", "Chữa bài", "chữa-bài"]] },
+    { id: "read", name: "Đọc", path: "đọc", items: [["exam", "Luyện đề", "luyện-đề"], ["mock", "Thi thử", "thi-thử"], ["hw", "Chữa bài", "chữa-bài"]] },
     { id: "hear", name: "Nghe", path: "nghe", items: [["listen", "Chữa đề nghe", "chữa-đề"], ["review", "Ôn câu sai", "ôn-câu-sai"]] }
   ];
   /* route -> [tiêu đề, mô tả, nhóm, đường dẫn] */
@@ -15,6 +15,7 @@
     quiz: ["Trắc nghiệm", "Chọn nghĩa, điền từ, gõ từ.", "vocab", "từ-vựng/trắc-nghiệm"],
     nb: ["Sổ của tôi", "Mỗi sổ là một cuốn vở, ôn riêng từng cuốn.", "vocab", "từ-vựng/sổ"],
     exam: ["Luyện đề", "Part 5, 6, 7.", "read", "đọc/luyện-đề"],
+    mock: ["Thi thử", "Làm liền một mạch theo giờ thi.", "read", "đọc/thi-thử"],
     hw: ["Chữa bài", "Chọn câu sai, ghi lại vì sao sai.", "read", "đọc/chữa-bài"],
     listen: ["Chữa đề nghe", "Nghe rồi tự chép lại.", "hear", "nghe/chữa-đề"],
     review: ["Ôn câu sai", "Những câu chưa nghe được, đến hạn nghe lại.", "hear", "nghe/ôn-câu-sai"],
@@ -28,6 +29,7 @@
     [":trắc nghiệm", "Luyện từ bằng câu hỏi", "quiz", ""],
     [":sổ", "Sổ từ của tôi", "nb", ""],
     [":luyện đề", "Câu hỏi Reading", "exam", "g d"],
+    [":thi thử", "Làm đề tính giờ, chấm điểm", "mock", ""],
     [":chữa bài", "Ghi chú câu sai, xuất PDF", "hw", ""],
     [":chữa đề nghe", "Chép chính tả file nghe", "listen", "g n"],
     [":ôn câu sai", "Nghe lại câu đến hạn", "review", ""],
@@ -39,6 +41,7 @@
     list: ["j k di chuyển", "x chọn", "f ôn thẻ", "q trắc nghiệm", "/ tìm"],
     flash: ["space lật", "1-3 chấm", "p phát âm"],
     exam: ["a-d tô đáp án", "j k đổi câu", "enter nộp", "f cờ / tập trung"],
+    mock: ["a-d tô đáp án", "j k đổi câu", "f cờ"],
     hw: ["j k câu sau, trước", "i viết ghi chú", "a thêm vào sổ"],
     listen: ["j k đổi câu", "space dừng", "r nghe lại", "? phím tắt"]
   };

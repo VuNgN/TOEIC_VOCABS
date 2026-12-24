@@ -102,7 +102,7 @@
   function save() {
     changed();
     clearTimeout(timer);
-    timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { ctx.toast("Không lưu được ghi chú trên trình duyệt này."); } }, 250);
+    timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { ctx && ctx.toast("Không lưu được ghi chú trên trình duyệt này."); } }, 250);
   }
   const sheetOf = t => data.sheets[t] || (data.sheets[t] = { sel: [], notes: {}, passages: {} });
 
@@ -337,8 +337,18 @@
     return null;
   }
   const open = test => { load().test = test; };
+  /* câu sai từ Thi thử: đưa vào phiếu chữa của đúng đề, giữ ghi chú đã có */
+  function addWrong(list) {
+    const d = load();
+    for (const { test, key, pick } of list) {
+      const s = d.sheets[test] || (d.sheets[test] = { sel: [], notes: {}, passages: {} });
+      if (!s.sel.includes(key)) s.sel.push(key);
+      if (pick) (s.notes[key] || (s.notes[key] = {})).pick = pick;
+    }
+    save();
+  }
 
-  const api = { pending, open, questions, grouped, paginate, unfinished, parseQuick, report, render, key, getData, setData, onChange };
+  const api = { addWrong, pending, open, questions, grouped, paginate, unfinished, parseQuick, report, render, key, getData, setData, onChange };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Homework = api;
 })(typeof window !== "undefined" ? window : globalThis);

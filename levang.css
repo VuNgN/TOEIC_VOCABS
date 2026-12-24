@@ -110,6 +110,29 @@ body.embed header [data-go=home],body.embed header [data-go=review]{display:none
 .today .side .game{display:block;text-align:center}.today .side .ginfo{text-align:left}.today .side .plant{margin:0 auto}
 @media (max-width:1099px){.today{grid-template-columns:minmax(0,1fr)}}
 
+/* ---------- thi thử, điểm yếu ---------- */
+.mock .card{margin-bottom:14px}
+.mock .mksum,.mock .mkpastbox{padding:18px 20px}
+.mock .setup select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.mkgrid.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+.mkgrid.two .pass{max-height:70vh;overflow:auto}.mkgrid img{max-width:100%;height:auto}
+.exsplit.wide{grid-template-columns:minmax(0,1fr)}
+@media (max-width:1099px){.mkgrid.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:899px),(hover:none){.mock kbd{display:none}}
+.mkkinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.mkkind{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.mkkind:has(:checked){border:2px solid var(--gold-line);background:var(--pick)}
+.mkkind b{font:400 21px/1.2 var(--f-head)}.mkkind small{grid-column:2;color:var(--mute)}
+.mkbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:8px;z-index:5;padding:10px 16px}
+.mktime{display:block;font:700 30px/1.1 var(--f-mono)}.mktime.over{color:var(--warn)}
+.mkbar small{color:var(--mute)}
+.mkscore b{display:block;font:700 44px/1.1 var(--f-mono)}
+.mkchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.mkchips span{min-width:110px;color:var(--mute);font-size:13px}
+.mkpast,.weak{list-style:none;margin:0;padding:0}
+.mkpast li{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.mkpast span{flex:1}.mkpast small{color:var(--mute)}
+.weak li{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;padding:3px 0;font-size:13px}
+.weak i{display:block;height:8px;border-radius:99px;background:var(--gold)}.weak b{text-align:right}
+
 /* ---------- phiếu tô đáp án ---------- */
 .exsplit{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
 @media (max-width:1099px){.exsplit{grid-template-columns:minmax(0,1fr)}}

@@ -277,7 +277,7 @@ html{scrollbar-gutter:stable}
 .nbc{padding:14px 16px;margin:10px 0}.nbc input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
 </style>
 <link rel="stylesheet" href="homework.css?v=5">
-<link rel="stylesheet" href="levang.css?v=2">
+<link rel="stylesheet" href="levang.css?v=4">
 </head>
 <body class="lv">
 <nav class="rail" id="rail" aria-label="Mục lục"></nav>
@@ -307,13 +307,14 @@ html{scrollbar-gutter:stable}
 <script src="vocab-ets2023.js?v=1" onerror="void 0"></script>
 <script src="exambank.js?v=2" onerror="void 0"></script>
 <script src="bankcloud.js?v=1" onerror="void 0"></script>
-<script src="homework.js?v=7" onerror="void 0"></script>
+<script src="homework.js?v=8" onerror="void 0"></script>
 <script src="sync.js?v=1" onerror="void 0"></script>
 <script src="notebook.js?v=5" onerror="void 0"></script>
 <script src="reader.js?v=3" onerror="void 0"></script>
 <script src="examtimer.js?v=1" onerror="void 0"></script>
+<script src="mock.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
-<script src="shell.js?v=2"></script>
+<script src="shell.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -817,6 +818,7 @@ function renderStats(){
     <div class="progress"><div style="width:${Math.round((g.xp-a)/(z-a)*100)}%"></div></div>
     <div class="hint" style="margin:0">Còn <b>${need}</b> XP để lên cấp ${L+1}${eta?` · với tốc độ ${Math.round(avg7)} XP/ngày (7 ngày qua) khoảng <b>${eta} ngày</b>`:" · hãy luyện đề để có ước tính"}.</div>
     <ul class="road" style="margin-top:8px">${STAGES.map(([m,n],i)=>`<li class="${i===k?"cur":L<m?"todo":""}"><span>${EMO[i]}</span><span>${n}</span><span class="xpn">cấp ${m} · ${lvT(m)} XP ${L>=m?(i===k?"← đang ở đây":"✓"):`(thiếu ${lvT(m)-g.xp})`}</span></li>`).join("")}</ul></section>
+  ${weakCard()}
   <section class="card scard"><h3>📈 XP 14 ngày qua</h3>
     <svg class="bars" viewBox="0 0 ${D*29+8} 116" role="img" aria-label="XP mỗi ngày">${bars}</svg>
     <div class="hint" style="margin:4px 0 0">Cao nhất: ${mx>1||gl(d)[2]?mx:0} XP/ngày · trung bình 7 ngày: ${Math.round(avg7)} XP/ngày.</div></section>
@@ -1339,6 +1341,34 @@ function addWordDlg(e,note){
   };
   (known?$("#awok"):$("#awv")).focus();
 }
+function renderMock(){
+  Mock.render($("#main"),{bank:BANK,docHtml,toast,history:()=>S.ex.mocks||{},
+    finish(list,entry){
+      S.gain={xp:0,bonus:0,goal:false,frz:false};
+      for(const a of list){
+        const s=S.ex.stats[a.key]||(S.ex.stats[a.key]={c:0,x:0});
+        gameExam(a.ok?(s.c?4:s.x?8:10):2,a.ok);
+        if(a.ok)s.c++;else s.x++;s.last=a.ok;
+      }
+      const h=S.ex.mocks||(S.ex.mocks={});h[entry.t]=entry;
+      for(const k of Object.keys(h).sort((a,b)=>b-a).slice(20))delete h[k];
+      save();renderHead();
+    },
+    toHomework(wrong){
+      Homework.addWrong(wrong);
+      const n={};wrong.forEach(w=>n[w.test]=(n[w.test]||0)+1);
+      Homework.open(Object.keys(n).sort((a,b)=>n[b]-n[a])[0]);setTab("hw");
+    }});
+}
+/* Tiến độ: điểm yếu rút từ nhãn lỗi ở Chữa bài và các lần Thi thử */
+function weakCard(){
+  if(!window.Mock||!window.Homework)return"";
+  const tags=Mock.tagCounts(Homework.getData().sheets).slice(0,6),top=tags.length?tags[0][1]:1;
+  const past=Object.values(S.ex.mocks||{}).sort((a,b)=>a.t-b.t).slice(-8);
+  return `<section class="card scard"><h3>🔍 Điểm yếu</h3>
+    ${tags.length?`<ul class="weak">${tags.map(([t,n])=>`<li><span>${esc(t)}</span><i style="width:${Math.round(n/top*100)}%"></i><b>${n}</b></li>`).join("")}</ul>`:`<p class="hint">Gắn nhãn lỗi ở Chữa bài để thấy mình hay sai chỗ nào.</p>`}
+    <h4>Thi thử gần đây</h4>${past.length?`<ul class="weak">${past.map(h=>{const p=Math.round(h.ok/h.n*100);return `<li><span>${esc(Mock.KINDS[h.kind][0])}</span><i style="width:${p}%"></i><b>${p}%</b></li>`}).join("")}</ul>`:`<p class="hint">Chưa làm lần nào.</p>`}</section>`;
+}
 function renderHomework(){
   Homework.render($("#main"),{bank:BANK,stats:S.ex.stats,toast,docHtml,addWord:addWordDlg,openKho:()=>{KHO.open=true;setTab("exam")},syncHtml,bindSync});
 }
@@ -1538,7 +1568,7 @@ window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!
   if(d.listenReady){S.listenReady=true;if(S.tab==="listen")tellView();return}
   if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
   if(d.listenTop&&!f.hidden&&f.getBoundingClientRect().top<0)f.scrollIntoView()});
-function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=14"}
+function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=16"}
 /* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
 window.addEventListener("load",()=>setTimeout(loadListen,300));
 function tellView(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:"+(S.listenView||"home"),"*")}
@@ -1554,12 +1584,12 @@ function showListen(t){
 }
 function setTab(t){
   if(t==="review"){S.listenView="review";t="listen"}else if(t==="listen")S.listenView="home";
-  if(t==="hw"&&!window.Homework||t==="nb"&&!window.Notebook)t="today";
+  if(t==="hw"&&!window.Homework||t==="nb"&&!window.Notebook||t==="mock"&&!window.Mock)t="today";
   if(t==="quiz"&&!S.qz&&S.qcfg.src==="sel"&&!S.sel.size)S.qcfg.src="all";
   S.tab=t;closeDetail();if(t!=="rank")fbUnsub();
   renderHead();Shell.set(route());
   if(showListen(t))return;
-  if(t==="today")renderToday();else if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="nb")renderNotebook();else if(t==="stats")renderStats();else if(t==="rank"){renderRank();$("#main").insertAdjacentHTML("afterbegin",progSwitch())}else renderQuiz();
+  if(t==="today")renderToday();else if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="mock")renderMock();else if(t==="nb")renderNotebook();else if(t==="stats")renderStats();else if(t==="rank"){renderRank();$("#main").insertAdjacentHTML("afterbegin",progSwitch())}else renderQuiz();
 }
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
@@ -1576,6 +1606,7 @@ document.addEventListener("keydown",e=>{
     else if(k==="s"){toggle(S.star,S.open);renderDetail();renderHead()}else if(k==="m"){toggle(S.known,S.open);renderDetail();renderHead()}else if(k==="x"){toggle(S.sel,S.open);renderDetail();renderHead()}
     return}
   if(S.tab==="hw"){if(window.Homework&&Homework.key(k))e.preventDefault();return}
+  if(S.tab==="mock"){if(tg&&tg.tagName==="BUTTON"&&(k==="Enter"||k===" "))return;if(window.Mock&&Mock.key(k))e.preventDefault();return}
   if(S.tab==="nb"){if(tg&&tg.tagName==="BUTTON"&&(k==="Enter"||k===" "))return;if(window.Notebook&&Notebook.key(k))e.preventDefault();return}
   if(S.tab==="today"&&k==="Enter"&&tg.tagName!=="BUTTON"&&tg.tagName!=="A"&&tg.tagName!=="SUMMARY"){const b=$(".task.first [data-task]");if(b){e.preventDefault();b.click()}return}
   if(S.tab==="list"){
@@ -1615,6 +1646,7 @@ document.addEventListener("keydown",e=>{
 });
 function moveCur(){const p=Math.floor(S.cur/S.lcfg.size);if(p!==S.page){S.page=p;drawPage();updateBar()}document.querySelectorAll(".row").forEach(r=>r.classList.toggle("cur",+r.dataset.i===S.cur));const c=document.querySelector(".row.cur");c&&c.scrollIntoView({block:"nearest"})}
 
+if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 Shell.init({go:setTab,login:()=>setTab("rank")});
 setTab("today");
 restoreBank();
