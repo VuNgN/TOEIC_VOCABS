@@ -277,7 +277,7 @@ html{scrollbar-gutter:stable}
 .nbc{padding:14px 16px;margin:10px 0}.nbc input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
 </style>
 <link rel="stylesheet" href="homework.css?v=5">
-<link rel="stylesheet" href="levang.css?v=4">
+<link rel="stylesheet" href="levang.css?v=5">
 </head>
 <body class="lv">
 <nav class="rail" id="rail" aria-label="Mục lục"></nav>
@@ -312,9 +312,10 @@ html{scrollbar-gutter:stable}
 <script src="notebook.js?v=5" onerror="void 0"></script>
 <script src="reader.js?v=3" onerror="void 0"></script>
 <script src="examtimer.js?v=1" onerror="void 0"></script>
-<script src="mock.js?v=1" onerror="void 0"></script>
+<script src="mock.js?v=2" onerror="void 0"></script>
+<script src="redo.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
-<script src="shell.js?v=3"></script>
+<script src="shell.js?v=4"></script>
 <script>
 (function(){
 "use strict";
@@ -390,6 +391,8 @@ function renderToday(){
     {id:"exam",done:!left,h:left?`Làm ${left} câu Luyện đề`:`Đủ ${GOAL} câu đề hôm nay`,p:"Đọc, giữ streak và nuôi cây",b:left?"Làm đề":"Làm thêm"},
     {id:"review",done:!hear,h:hear?`Nghe lại ${hear} câu chưa đạt`:"Không có câu nghe nào đến hạn",p:"Nghe, lịch ôn 1, 3, 7 ngày",b:hear?"Ôn câu":"Chữa đề mới",to:hear?"review":"listen"},
     {id:"hw",done:false,h:hwp?`Chữa tiếp Test ${esc(hwp.test)}`:"Chữa câu Reading làm sai",p:hwp?`Đọc, còn ${hwp.n} câu sai chưa ghi chú`:"Ghi lại vì sao sai, xuất PDF khi cần",b:hwp?"Chữa tiếp":"Mở"}];
+  const again=redoDue();
+  if(again)tasks.splice(2,0,{id:"redo",done:false,h:`Làm lại ${again} câu đọc đã sai`,p:"Đọc, lịch ôn 1, 3, 7 ngày",b:"Ôn lại"});
   tasks.sort((a,b)=>a.done-b.done);
   S.gain=null;
   const st=streakNow(),W=10;
@@ -1341,15 +1344,33 @@ function addWordDlg(e,note){
   };
   (known?$("#awok"):$("#awv")).focus();
 }
+/* câu sai ở Luyện đề, Thi thử, Ôn lại đều đi qua đây: thống kê, XP và lịch ôn lại */
+function recordAnswer(key,ok){
+  const s=S.ex.stats[key]||(S.ex.stats[key]={c:0,x:0});
+  gameExam(ok?(s.c?4:s.x?8:10):2,ok);
+  if(ok)s.c++;else s.x++;s.last=ok;
+  if(!ok&&window.Redo)Redo.wrong(redoMap(),key,Date.now());
+}
+const redoMap=()=>S.ex.redo||(S.ex.redo={});
+function redoDue(){
+  if(!window.Redo||!BANK.length)return 0;
+  const has=new Set(BANK.flatMap(it=>it.qs.map(q=>it.id+"#"+q.n)));
+  return Redo.queue(S.ex.stats||{},S.ex.redo||{},k=>has.has(k),Date.now()).length;
+}
+function renderRedo(){
+  Redo.render($("#main"),{bank:BANK,docHtml,stats:S.ex.stats,redo:redoMap(),
+    record(key,ok){
+      S.gain={xp:0,bonus:0,goal:false,frz:false};
+      /* câu đúng: tăng bậc lịch ôn; câu sai: recordAnswer đã đưa về đầu */
+      if(ok)Redo.answer(redoMap(),key,true,Date.now());
+      recordAnswer(key,ok);save();renderHead();
+    }});
+}
 function renderMock(){
   Mock.render($("#main"),{bank:BANK,docHtml,toast,history:()=>S.ex.mocks||{},
     finish(list,entry){
       S.gain={xp:0,bonus:0,goal:false,frz:false};
-      for(const a of list){
-        const s=S.ex.stats[a.key]||(S.ex.stats[a.key]={c:0,x:0});
-        gameExam(a.ok?(s.c?4:s.x?8:10):2,a.ok);
-        if(a.ok)s.c++;else s.x++;s.last=a.ok;
-      }
+      for(const a of list)recordAnswer(a.key,a.ok);
       const h=S.ex.mocks||(S.ex.mocks={});h[entry.t]=entry;
       for(const k of Object.keys(h).sort((a,b)=>b-a).slice(20))delete h[k];
       save();renderHead();
@@ -1536,10 +1557,9 @@ function submitExam(){
   q.done=true;S.gain={xp:0,bonus:0,goal:false,frz:false};const L0=lvOf(S.game.xp);
   for(const i of q.picks){
     const qq=q.it.qs[i],key=q.it.id+"#"+qq.n,ok=q.sel[qq.n]===qq.a;
-    const s=S.ex.stats[key]||(S.ex.stats[key]={c:0,x:0});
-    gameExam(ok?(s.c?4:s.x?8:10):2,ok);
-    if(ok){s.c++;S.exsess.c++}else{s.x++;S.exsess.x++}
-    s.last=ok;filled()[key]={p:q.sel[qq.n],ok};
+    recordAnswer(key,ok);
+    if(ok)S.exsess.c++;else S.exsess.x++;
+    filled()[key]={p:q.sel[qq.n],ok};
   }
   save();renderHead();renderExam();const L1=lvOf(S.game.xp);if(L1>L0)toast(`🎉 Cây lên cấp ${L1}!`+(stageOf(L1)>stageOf(L0)?` Giờ là “${STAGES[stageOf(L1)][1]}”`:""));
 }
@@ -1568,7 +1588,7 @@ window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!
   if(d.listenReady){S.listenReady=true;if(S.tab==="listen")tellView();return}
   if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
   if(d.listenTop&&!f.hidden&&f.getBoundingClientRect().top<0)f.scrollIntoView()});
-function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=17"}
+function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=18"}
 /* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
 window.addEventListener("load",()=>setTimeout(loadListen,300));
 function tellView(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:"+(S.listenView||"home"),"*")}
@@ -1584,12 +1604,12 @@ function showListen(t){
 }
 function setTab(t){
   if(t==="review"){S.listenView="review";t="listen"}else if(t==="listen")S.listenView="home";
-  if(t==="hw"&&!window.Homework||t==="nb"&&!window.Notebook||t==="mock"&&!window.Mock)t="today";
+  if(t==="hw"&&!window.Homework||t==="nb"&&!window.Notebook||t==="mock"&&!window.Mock||t==="redo"&&!window.Redo)t="today";
   if(t==="quiz"&&!S.qz&&S.qcfg.src==="sel"&&!S.sel.size)S.qcfg.src="all";
   S.tab=t;closeDetail();if(t!=="rank")fbUnsub();
   renderHead();Shell.set(route());
   if(showListen(t))return;
-  if(t==="today")renderToday();else if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="mock")renderMock();else if(t==="nb")renderNotebook();else if(t==="stats")renderStats();else if(t==="rank"){renderRank();$("#main").insertAdjacentHTML("afterbegin",progSwitch())}else renderQuiz();
+  if(t==="today")renderToday();else if(t==="list")renderList();else if(t==="flash")renderFlash();else if(t==="exam")renderExam();else if(t==="hw")renderHomework();else if(t==="mock")renderMock();else if(t==="redo")renderRedo();else if(t==="nb")renderNotebook();else if(t==="stats")renderStats();else if(t==="rank"){renderRank();$("#main").insertAdjacentHTML("afterbegin",progSwitch())}else renderQuiz();
 }
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
@@ -1607,6 +1627,7 @@ document.addEventListener("keydown",e=>{
     return}
   if(S.tab==="hw"){if(window.Homework&&Homework.key(k))e.preventDefault();return}
   if(S.tab==="mock"){if(tg&&tg.tagName==="BUTTON"&&(k==="Enter"||k===" "))return;if(window.Mock&&Mock.key(k))e.preventDefault();return}
+  if(S.tab==="redo"){if(tg&&tg.tagName==="BUTTON"&&(k==="Enter"||k===" "))return;if(window.Redo&&Redo.key(k))e.preventDefault();return}
   if(S.tab==="nb"){if(tg&&tg.tagName==="BUTTON"&&(k==="Enter"||k===" "))return;if(window.Notebook&&Notebook.key(k))e.preventDefault();return}
   if(S.tab==="today"&&k==="Enter"&&tg.tagName!=="BUTTON"&&tg.tagName!=="A"&&tg.tagName!=="SUMMARY"){const b=$(".task.first [data-task]");if(b){e.preventDefault();b.click()}return}
   if(S.tab==="list"){

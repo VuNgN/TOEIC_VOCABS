@@ -15,6 +15,7 @@ Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng,
 | Từ vựng › Sổ của tôi | Sổ từ riêng theo tài khoản Google |
 | Đọc › Luyện đề | Câu hỏi Reading kèm phiếu tô đáp án, tính XP và streak, có đếm giờ từng câu |
 | Đọc › Thi thử | Làm liền Part 5, Part 5+6 hoặc cả bài Reading theo giờ; nộp xong mới thấy đáp án, câu sai đưa sang Chữa bài |
+| Đọc › Ôn lại | Làm lại câu Reading đã sai, không thấy đáp án, theo lịch 1, 3, 7 ngày |
 | Đọc › Chữa bài | Ghi "Vì sao mình sai?" kèm nhãn lỗi, thêm từ vào sổ, xuất PDF |
 | Nghe › Chữa đề nghe, Ôn câu sai | Chép chính tả câu nghe, xem chỗ sai, ôn lại theo lịch |
 | Tiến độ và xếp hạng | Streak, biểu đồ XP, cây, điểm yếu (nhãn lỗi hay gặp, điểm thi thử gần đây), bảng xếp hạng (cần đăng nhập) |

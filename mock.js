@@ -55,7 +55,7 @@
   const KEY = "toeic-mock-v1";
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const clock = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-  let main, ctx, run = null, loaded = false, timer = null, last = 0, pick = { kind: "p5", test: null };
+  let pane = "doc", paneItem = null, main, ctx, run = null, loaded = false, timer = null, last = 0, pick = { kind: "p5", test: null };
 
   const store = () => { try { run ? localStorage.setItem(KEY, JSON.stringify(run)) : localStorage.removeItem(KEY); } catch (e) {} };
   function restore() {
@@ -138,9 +138,12 @@
   function question(p) {
     const e = p[run.i], done = run.done, chosen = run.ans[e.key], docs = e.it.docs || [];
     const answered = Object.keys(run.ans).length;
+    /* màn hẹp: chỉ hiện đoạn văn hoặc câu hỏi; sang bài đọc mới thì về đoạn văn */
+    if (paneItem !== e.it.id) { paneItem = e.it.id; pane = "doc"; }
+    const swap = docs.length ? `<div class="mkpane" role="group" aria-label="Xem">${[["doc", "Đoạn văn"], ["q", "Câu hỏi"]].map(([v, t]) => `<button class="btn sm" data-pane="${v}" aria-pressed="${pane === v}">${t}</button>`).join("")}<kbd>v</kbd></div>` : "";
     /* đề trộn đánh số liền 1, 2, 3…; số gốc chỉ còn dùng để chỉ chỗ trống trong bài đọc */
     const no = i => run.test ? p[i].n : i + 1;
-    const head = done ? summary(p) : `<section class="card mkbar"><div><b id="mktime" class="mktime"></b><small id="mkq"></small></div><span>Đã tô <b>${answered}</b>/${p.length}</span><button class="btn pri" id="mksubmit">Nộp bài</button></section>`;
+    const head = done ? summary(p) : `<section class="card mkbar"><div><b id="mktime" class="mktime"></b><small id="mkq"></small></div><span>Đã tô <b>${answered}</b>/${p.length}</span><button class="btn pri" id="mksubmit">Nộp bài</button>${swap}</section>`;
     const stem = e.q.q || (e.part === 6 ? `Chọn đáp án phù hợp nhất cho chỗ trống số ${e.n}.` : "");
     const opts = e.q.o.map((o, k) => `<button class="choice${done ? (k === e.q.a ? " right" : k === chosen ? " wrong" : "") : k === chosen ? " pick" : ""}" data-k="${k}"${done ? " disabled" : ""}><span class="ltr">${LET[k]}</span><span>${esc(o)}</span></button>`).join("");
     const sheet = p.map((x, i) => {
@@ -149,8 +152,8 @@
     }).join("");
     const y = main.querySelector(".omr");
     const keep = y ? y.scrollTop : 0;
-    main.innerHTML = `<div data-mock class="mock">${head}<div class="exsplit${docs.length ? " wide" : ""}"><div class="mkbody">
-      <div class="mkgrid${docs.length ? " two" : ""}">${docs.length ? `<section class="card pass">${docs.map(d => ctx.docHtml(d, [e.n], e.part)).join("")}</section>` : ""}
+    main.innerHTML = `<div data-mock class="mock">${head}${done ? swap : ""}<div class="exsplit${docs.length ? " wide" : ""}"><div class="mkbody">
+      <div class="mkgrid${docs.length ? " two" : ""}" data-show="${pane}">${docs.length ? `<section class="card pass">${docs.map(d => ctx.docHtml(d, [e.n], e.part)).join("")}</section>` : ""}
       <div><section class="card qcard"><div class="qh">Test ${esc(e.it.test)} · Câu ${no(run.i)}${!run.test && e.part !== 5 ? ` (số ${e.n} trong bài)` : ""} · Part ${e.part}${done ? ` · làm trong ${clock(Math.round((run.ms[e.key] || 0) / 1000))}` : ""}</div><div class="qs">${esc(stem)}</div><div class="choices">${opts}</div>
       ${done && e.q.e ? `<div class="fb ${chosen === e.q.a ? "ok" : "no"}"><b>Giải thích:</b> ${esc(e.q.e)}</div>` : ""}</section>
       <div class="exfoot"><button class="btn" id="mkprev"${run.i ? "" : " disabled"}>← Câu trước <kbd>k</kbd></button>${done ? "" : `<button class="btn" id="mkflag" aria-pressed="${!!run.flag[e.key]}">⚑ ${run.flag[e.key] ? "Bỏ cờ" : "Cắm cờ"} <kbd>f</kbd></button>`}<button class="btn${done ? "" : " pri"}" id="mknext"${run.i < p.length - 1 ? "" : " disabled"}>Câu sau <kbd>j</kbd></button></div></div></div></div>
@@ -159,6 +162,7 @@
     list.scrollTop = keep;
     const top = cur.offsetTop - list.offsetTop;
     if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - cur.offsetHeight) list.scrollTop = top - list.clientHeight / 3;
+    main.querySelectorAll("[data-pane]").forEach(b => b.onclick = () => show(b.dataset.pane));
     main.querySelectorAll(".choice").forEach(b => b.onclick = () => answer(p, run.i, +b.dataset.k));
     main.querySelectorAll("[data-i]").forEach(b => b.onclick = () => (b.dataset.b === undefined || run.done ? move(p, +b.dataset.i) : answer(p, +b.dataset.i, +b.dataset.b)));
     const on = (id, f) => { const b = main.querySelector(id); if (b) b.onclick = f; };
@@ -181,6 +185,12 @@
       <div class="hwact">${r.wrong.length ? `<button class="btn pri" id="mkfix">Chữa ${r.wrong.length} câu sai</button>` : ""}<button class="btn" id="mknew">Làm đề mới</button></div></section>`;
   }
 
+  function show(v) {
+    pane = v;
+    const g = main.querySelector(".mkgrid");
+    if (g) g.dataset.show = v;
+    main.querySelectorAll("[data-pane]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pane === v));
+  }
   function answer(p, i, k) {
     if (run.done) return;
     const key = p[i].key;
@@ -223,6 +233,7 @@
     if (k === "j" || k === "ArrowRight") move(p, run.i + 1);
     else if (k === "k" || k === "ArrowLeft") move(p, run.i - 1);
     else if (k === "f" && !run.done) flag(p);
+    else if (k === "v" && main.querySelector(".mkpane")) show(pane === "doc" ? "q" : "doc");
     else if (idx !== undefined && !run.done) answer(p, run.i, idx);
     else return false;
     return true;
