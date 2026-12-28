@@ -1,4 +1,4 @@
-# Lề Vàng
+# Vở Nháp
 
 Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng, luyện đề Reading và chữa đề nghe.
 
@@ -6,7 +6,7 @@ Công cụ tự học TOEIC chạy ngay trên trình duyệt: học từ vựng,
 
 **Mới dùng lần đầu?** Đọc [hướng dẫn cho người mới](https://vungn.github.io/TOEIC_VOCABS/huongdan.html).
 
-## Có gì trong Lề Vàng
+## Có gì trong Vở Nháp
 
 | Mục | Dùng để |
 |---|---|

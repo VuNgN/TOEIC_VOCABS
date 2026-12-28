@@ -1,4 +1,4 @@
-/* Lề Vàng: giấy ô li, lề vàng, chữ chữa bài màu nâu, thanh trạng thái kiểu Vim.
+/* Vở Nháp: giấy ô li, lề vàng, chữ chữa bài màu nâu, thanh trạng thái kiểu Vim.
    Nạp sau CSS của từng trang để ghi đè biến màu. Màn mới chỉ dùng các biến này. */
 :root{
   --bg:#fdfdfc;--card:#fff;--ink:#23242a;--mute:#5c5f68;--line:#d9dbe0;--soft:#ecedef;--rule:#eeeff1;

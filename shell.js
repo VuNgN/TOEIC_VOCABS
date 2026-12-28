@@ -1,4 +1,4 @@
-/* Khung Lề Vàng: mục lục, thanh dưới (điện thoại), thanh trạng thái kiểu Vim, bảng lệnh ":" và phím "g". */
+/* Khung Vở Nháp: mục lục, thanh dưới (điện thoại), thanh trạng thái kiểu Vim, bảng lệnh ":" và phím "g". */
 (function (root) {
   "use strict";
   const GROUPS = [
@@ -56,7 +56,7 @@
   let go = () => {}, login = () => {}, route = "today", who = "", counts = {}, sel = 0, gAt = 0, found = [];
   const btn = (r, label, cls, extra) => `<button type="button" class="${cls}" data-go="${r}"${r === route ? ' aria-current="page"' : ""}>${label}${extra || ""}</button>`;
   const count = r => (counts[r] ? `<small>${counts[r]}</small>` : "");
-  const brand = () => `<button type="button" class="brand" data-go="today"><img src="icons/icon.svg" alt=""><span style="text-align:left"><b>Lề Vàng</b><small>Của: ${esc(who || "bạn")}</small></span></button>`;
+  const brand = () => `<button type="button" class="brand" data-go="today"><img src="icons/icon.svg" alt=""><span style="text-align:left"><b>Vở Nháp</b><small>Của: ${esc(who || "bạn")}</small></span></button>`;
 
   function paint() {
     const [, , group, path] = ROUTES[route];

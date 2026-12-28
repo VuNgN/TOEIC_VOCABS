@@ -1,4 +1,4 @@
-# Kit giao diện Lề Vàng
+# Kit giao diện Vở Nháp
 
 - `kit.css`: biến màu (sáng và tối), phông và các lớp `.sk-*`.
 - `mau.html`: màn mẫu. Màn mới thì chép file này rồi thay nội dung.
