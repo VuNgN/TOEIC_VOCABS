@@ -90,6 +90,32 @@
       ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && (root.child('bankAdmins').child(auth.token.email.replace('.', ',')).val() === true || root.child('bankUsers').child(auth.token.email.replace('.', ',')).val() === true)",
       ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('bankAdmins').child(auth.token.email.replace('.', ',')).val() === true"
     },
+    "listen": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "meta": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['j','r']) && newData.child('r').val() === (data.exists() ? data.child('r').val() + 1 : 1)",
+          "j": {
+            ".validate": "newData.isString() && newData.val().length <= 5000000"
+          },
+          "r": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "files": {
+          "$key": {
+            ".write": "auth != null && auth.uid === $uid",
+            "$i": {
+              ".validate": "newData.isString() && newData.val().length <= 1100000"
+            }
+          }
+        }
+      }
+    },
     "userdata": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

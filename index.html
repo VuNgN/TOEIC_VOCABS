@@ -1444,8 +1444,8 @@ function renderNotebook(){
 }
 function syncAuth(u){SY.off=false;SY.at=0;SY.err="";
   if(window.Notebook){Notebook.setUser(u&&u.uid);if(S.tab==="nb")renderNotebook()}
-  syncShow();if(u)syncNow()}
-document.addEventListener("visibilitychange",()=>{if(FB.user)syncNow()});
+  syncShow();syncListen();if(u)syncNow()}
+document.addEventListener("visibilitychange",()=>{if(FB.user){syncNow();syncListen()}});
 function refreshExam(){
   if(S.tab==="hw"){if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))renderHomework();return}
   if(S.tab!=="exam")return;
@@ -1588,7 +1588,13 @@ window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!
   if(d.listenReady){S.listenReady=true;if(S.tab==="listen")tellView();return}
   if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
   if(d.listenTop&&!f.hidden&&f.getBoundingClientRect().top<0)f.scrollIntoView()});
-function loadListen(){const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=18"}
+/* Chữa đề nghe (trong khung) dùng chung đăng nhập và Firebase để tự đồng bộ. File nghe nặng nên chờ lâu hơn. */
+const slow=p=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:"TIMEOUT"}),60000))]);
+window.ListenHost={cfg:!!window.FIREBASE_CONFIG,user:()=>FB.user&&{uid:FB.user.uid,email:FB.user.email},
+  db:{get:p=>slow(cloudDb.get(p)),set:(p,v)=>slow(cloudDb.set(p,v))},
+  signIn:async()=>{try{await FB.m.signInWithPopup(FB.auth,new FB.m.GoogleAuthProvider())}catch(e){toast(fbMsg(e))}}};
+function syncListen(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:sync","*")}
+function loadListen(){if(FB.cfg&&!FB.m&&!FB.err)fbInit();const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=19"}
 /* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
 window.addEventListener("load",()=>setTimeout(loadListen,300));
 function tellView(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:"+(S.listenView||"home"),"*")}
@@ -1598,7 +1604,7 @@ function showListen(t){
   f.hidden=!on;$("#main").hidden=on;
   if(on){
     loadListen();tellListen();
-    tellView();f.contentWindow.focus({preventScroll:true});
+    tellView();syncListen();f.contentWindow.focus({preventScroll:true});
   }
   return on;
 }

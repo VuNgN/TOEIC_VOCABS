@@ -55,6 +55,10 @@ Câu hỏi của phần Luyện đề không nằm trong repo; chúng được l
 
 Khi đăng nhập, tiến độ học và ghi chú Bài tập tự đồng bộ giữa các thiết bị (nhánh `userdata/{uid}`, mỗi người chỉ đọc/ghi được dữ liệu của mình; chủ dự án Firebase xem được trong tab Data). Cần dán lại `database.rules.json` mới rồi Publish.
 
+## Đồng bộ bài nghe
+
+Phần **Chữa đề nghe** đồng bộ cả script, câu đã chép, câu ôn và file nghe (nhánh `listen/{uid}`, chỉ chủ tài khoản đọc/ghi). Cần dán lại `database.rules.json` mới rồi Publish. File nghe được lưu trong Realtime Database nên tính vào dung lượng và lượt tải của gói Spark; xoá bài trong tool thì file trên đám mây cũng được xoá.
+
 ## Giới hạn
 - Điểm tính trên trình duyệt nên **không thể chống gian lận tuyệt đối**; Rules chỉ chặn các kiểu rõ ràng (giảm điểm, tăng vọt, ghi hộ người khác).
 - Khôi phục bản sao lưu cũ làm XP cục bộ thấp hơn bảng → Rules từ chối ghi (app hiện cảnh báo); XP sẽ tự đồng bộ lại khi vượt điểm trên bảng.

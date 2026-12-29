@@ -173,6 +173,8 @@ body.embed header>div{display:none}
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
 <input type="file" id="restore" accept=".levang,.json" hidden>
 <script src="listening-core.js?v=11"></script>
+<script src="sync.js?v=1"></script>
+<script src="listen-sync.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -180,7 +182,7 @@ const RATE=16000,PASS=0.9,$=s=>document.querySelector(s),main=$('#main');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let view='home',lessons=[],cards=[],lesson=null,pcm=null,cur=0,onlyMarked=false;
 let queue=[],qi=0,reveal=false,result=null,editing=false,graded=false;
-let speed=1,loop=false,busy=false,filter='';const sel=new Set();
+let speed=1,loop=false,busy=false,loaded=false,filter='';const sel=new Set();
 const audio=new Audio();let url=null,audioFor=null;
 
 let toastT;function toast(m){$('#toast').textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').textContent='',4500);}
@@ -199,9 +201,9 @@ async function tx(store,mode,fn){
 }
 const fail=e=>{console.error(e);toast('Không lưu được (bộ nhớ trình duyệt đầy hoặc bị chặn).');};
 const clean=l=>Object.assign({},l,{segs:l.segs.map(s=>{const c=Object.assign({},s);delete c.job;delete c.err;return c;})});
-const saveLesson=(l=lesson)=>l&&lessons.includes(l)?tx('lessons','readwrite',s=>s.put(clean(l))).catch(fail):null;
-const saveCard=c=>tx('cards','readwrite',s=>s.put(c)).catch(fail);
-function dropCard(c){cards=cards.filter(x=>x!==c);badge();return tx('cards','readwrite',s=>s.delete(c.id)).catch(fail);}
+const saveLesson=(l=lesson)=>l&&lessons.includes(l)?tx('lessons','readwrite',s=>s.put(clean(l))).then(()=>syncSoon()).catch(fail):null;
+const saveCard=c=>tx('cards','readwrite',s=>s.put(c)).then(()=>syncSoon()).catch(fail);
+function dropCard(c){cards=cards.filter(x=>x!==c);badge();return tx('cards','readwrite',s=>s.delete(c.id)).then(()=>syncSoon()).catch(fail);}
 const dueCards=()=>cards.filter(c=>!c.done&&c.due<=Date.now()).sort((a,b)=>a.due-b.due);
 function badge(){const n=dueCards().length,e=$('#due');e.textContent=n;e.classList.toggle('zero',!n);
   if(window.parent!==window)window.parent.postMessage({listenDue:n},'*');}
@@ -331,7 +333,7 @@ async function readFile(f){
   const l={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name,created:Date.now(),segs};
   if(filter)l.tag=filter;
   try{await tx('files','readwrite',s=>s.put(f,l.id));await tx('lessons','readwrite',s=>s.put(l));}catch(e){fail(e);}
-  lessons.unshift(l);return {l,data};
+  lessons.unshift(l);syncSoon();return {l,data};
 }
 async function addFiles(list){
   const files=[...list].sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}));
@@ -370,7 +372,8 @@ function homeHTML(){
     <label class="head"><input type="checkbox" data-day="${d.key}" ${all(d.items)}><b>${dayName(d.items[0].created)}</b><span class="mute">${d.items.length} file</span></label>
     <ul class="lessons">${d.items.map(l=>{const i=lessons.indexOf(l);return `<li><input type="checkbox" data-tick="${i}" aria-label="Chọn ${esc(l.name)}" ${sel.has(l.id)?'checked':''}><time>${clock(l.created)}</time><span class="info">${esc(l.name)} ${tagOf(l)?`<em class="tag">${esc(tagOf(l))}</em>`:''}<span class="meta">${badges(l)}</span></span><span class="acts"><button data-open="${i}">Mở</button><button data-ren="${i}" class="ic quiet" title="Đổi tên" aria-label="Đổi tên">${ic('pen')}</button><button data-del="${i}" class="ic quiet danger" title="Xoá" aria-label="Xoá">${ic('trash')}</button></span></li>`;}).join('')}</ul>
   </section>`).join('');
-  return `<label class="drop ${lessons.length?'':'big'}" id="drop" tabindex="0">${ic('file')}<span><b>Thả file MP3 vào đây</b> hoặc bấm để chọn<span class="mute" style="display:block">Thêm từng câu một cũng được. File chỉ nằm trên máy này.</span></span></label>
+  return `<label class="drop ${lessons.length?'':'big'}" id="drop" tabindex="0">${ic('file')}<span><b>Thả file MP3 vào đây</b> hoặc bấm để chọn<span class="mute" style="display:block">Thêm từng câu một cũng được. ${cloudUser()?'File được đồng bộ sang các máy đăng nhập cùng tài khoản.':'File chỉ nằm trên máy này.'}</span></span></label>
+    ${syncHTML()}
     ${/claudeusercontent/.test(location.hostname)?`<p class="card" style="border-color:var(--warn)">Bạn đang mở trong khung xem trước của Claude nên không tạo được script tự động. Hãy <b>tải file về</b> rồi mở bằng Chrome hoặc Edge.</p>`:''}
     ${lessons.length?'':`<ol class="steps"><li><b>Thả file nghe</b><div class="mute">Tool tự cắt thành từng câu.</div></li><li><b>Nghe và gõ lại</b><div class="mute">Chấm xong, chỗ sai được tô màu.</div></li><li><b>Xuất PDF cho cô</b><div class="mute">Tick file, xếp part, xuất một bản.</div></li></ol>`}
     ${lessons.length?`<div class="row chips"><label class="all"><input type="checkbox" data-all ${all(shown())}>Chọn tất cả</label><span class="grow"></span>${tags.length?['',...tags].map(t=>`<button data-filter="${esc(t)}" class="${t===filter?'on':''}">${t?esc(t):'Tất cả'}</button>`).join(''):''}</div>`:''}
@@ -394,9 +397,9 @@ async function openLesson(l){
 }
 function openWith(l,data){lesson=l;pcm=data;view='lesson';cur=0;onlyMarked=false;select(0,false);window.parent.postMessage({listenTop:true},'*');}
 async function removeLesson(l){
-  if(!confirm(`Xoá bài "${l.name}"? Các câu đã lưu để ôn vẫn được giữ.`))return;
+  if(!confirm(`Xoá bài "${l.name}"? Các câu đã lưu để ôn vẫn được giữ.${cloudUser()?' Bài cũng sẽ bị xoá trên các máy đã đồng bộ.':''}`))return;
   lessons=lessons.filter(x=>x!==l);sel.delete(l.id);
-  try{await tx('lessons','readwrite',s=>s.delete(l.id));await tx('files','readwrite',s=>s.delete(l.id));}catch(e){fail(e);}
+  try{await tx('lessons','readwrite',s=>s.delete(l.id));await tx('files','readwrite',s=>s.delete(l.id));syncSoon();}catch(e){fail(e);}
   render();
 }
 
@@ -484,6 +487,113 @@ function split(){
 }
 function startReview(){reset();queue=dueCards();qi=0;view='review';render();if(queue.length)play();}
 
+/* ---------- đồng bộ giữa các thiết bị ---------- */
+/* Đăng nhập và Firebase nằm ở trang ngoài (index.html); mở riêng trang này thì không đồng bộ. */
+const host=()=>{try{return window.parent!==window&&window.parent.ListenHost||null;}catch(e){return null;}};
+const cloudUser=()=>{const h=host();return h&&h.user();};
+const SY={t:null,running:false,again:false,msg:'',off:false,uid:null};
+function syncHTML(){
+  const h=host();if(!h||!h.cfg)return '';
+  if(!h.user())return '<p class="mute" id="syncline">Bài nghe đang chỉ lưu trên máy này. <button data-act="signin">Đăng nhập Google để đồng bộ</button></p>';
+  return `<p class="mute" id="syncline" role="status">${esc(SY.msg||'☁ Đang đồng bộ…')}</p>`;
+}
+function syncSay(m){SY.msg=m;const e=$('#syncline');if(e)e.outerHTML=syncHTML();}
+function syncSoon(ms){clearTimeout(SY.t);SY.t=setTimeout(syncNow,ms===undefined?4000:ms);}
+const segKey=s=>s.start.toFixed(2);
+const plain=v=>JSON.parse(JSON.stringify(v));
+async function readState(){
+  const st=ListenSync.blank();
+  for(const l of lessons){const o=clean(l);o.segs=Object.fromEntries(o.segs.map(s=>[segKey(s),s]));st.lessons[l.id]=o;}
+  for(const c of cards){const o=Object.assign({},c);delete o.wav;delete o.before;st.cards[c.id]=o;}
+  return plain(st);
+}
+async function readBlob(k){
+  if(k.startsWith('a_'))return tx('files','readonly',s=>s.get(k.slice(2)));
+  const c=cards.find(x=>ListenSync.cardKey(x.id)===k);return c&&c.wav;
+}
+/* sửa tại chỗ để bài đang mở và câu đang ôn vẫn trỏ đúng đối tượng */
+function overwrite(target,src){
+  Object.keys(target).forEach(k=>{if(!(k in src)&&k!=='job'&&k!=='err'&&k!=='wav'&&k!=='before')delete target[k];});
+  return Object.assign(target,src);
+}
+function typingHere(){const e=document.activeElement;return !document.hidden&&!!e&&(e.tagName==='TEXTAREA'||e.tagName==='INPUT'&&!/^(checkbox|radio|file)$/.test(e.type));}
+const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+async function applyState(state,incoming){
+  if(busy||editing||view==='review'||typingHere())return false;
+  busy=true;
+  try{
+    const before=await readState();
+    let touched=false,openChanged=false;
+    for(const l of lessons.slice())if(!state.lessons[l.id]){
+      await tx('lessons','readwrite',s=>s.delete(l.id));await tx('files','readwrite',s=>s.delete(l.id));
+      lessons.splice(lessons.indexOf(l),1);sel.delete(l.id);touched=true;if(l===lesson)openChanged=true;
+    }
+    for(const id of Object.keys(state.lessons)){
+      const next=state.lessons[id],audioBlob=incoming.get(ListenSync.audioKey(id));
+      let l=lessons.find(x=>x.id===id);
+      /* so trước khi sửa tại chỗ, nếu không thì lúc nào cũng thấy "không đổi" */
+      const changed=!l||stable(before.lessons[id])!==stable(next);
+      const old=l?new Map(l.segs.map(s=>[segKey(s),s])):new Map();
+      const segs=Object.values(next.segs).sort((a,b)=>a.start-b.start).map(s=>old.has(segKey(s))?overwrite(old.get(segKey(s)),s):s);
+      if(audioBlob)await tx('files','readwrite',s=>s.put(audioBlob,id));
+      if(!changed&&!audioBlob)continue;
+      if(!l){l=Object.assign({},next,{segs});lessons.push(l);}else{overwrite(l,Object.assign({},next,{segs}));if(l===lesson)openChanged=true;}
+      await tx('lessons','readwrite',s=>s.put(clean(l)));touched=true;
+    }
+    lessons.sort((a,b)=>b.created-a.created);
+    for(const c of cards.slice())if(!state.cards[c.id]){
+      await tx('cards','readwrite',s=>s.delete(c.id));cards.splice(cards.indexOf(c),1);touched=true;
+    }
+    const sound=new Map();
+    for(const id of Object.keys(state.cards)){
+      let c=cards.find(x=>x.id===id);
+      if(!c){
+        let wav=incoming.get(ListenSync.cardKey(id));
+        if(!wav){
+          /* câu còn trong bài: cắt lại từ file nghe, khỏi phải tải riêng */
+          const at=id.lastIndexOf(':'),lid=id.slice(0,at),l=lessons.find(x=>x.id===lid),s=l&&l.segs.find(x=>segKey(x)===id.slice(at+1));
+          if(!s)continue;
+          if(!sound.has(lid))sound.set(lid,await decode(await tx('files','readonly',q=>q.get(lid))));
+          wav=new Blob([LC.encodeWav(sound.get(lid).subarray(Math.floor(s.start*RATE),Math.floor(s.end*RATE)),RATE)],{type:'audio/wav'});
+        }
+        c=Object.assign({},state.cards[id],{wav});cards.push(c);
+      }else overwrite(c,state.cards[id]);
+      await tx('cards','readwrite',s=>s.put(c));
+    }
+    badge();
+    if(openChanged){
+      if(!lessons.includes(lesson)){reset();lesson=null;view='home';render();}
+      else if(view==='lesson'){reset();peaksFor=null;cur=Math.min(cur,lesson.segs.length-1);render();}
+    }
+    if(touched&&(view==='home'||view==='arrange')){const y=window.scrollY;render();window.scrollTo(0,y);}
+  }finally{busy=false;}
+}
+const SYNC_KEY='__sync__'; /* nằm trong kho 'files' để mất dữ liệu máy thì mất luôn mốc đồng bộ */
+async function syncNow(){
+  clearTimeout(SY.t);
+  const h=host(),u=h&&h.user();
+  if(!u){SY.uid=null;syncSay('');return;}
+  if(SY.uid!==u.uid){SY.uid=u.uid;SY.off=false;SY.msg='';}
+  if(!loaded||SY.off)return;
+  if(SY.running){SY.again=true;return;}
+  SY.running=true;
+  try{
+    const r=await ListenSync.syncOnce({uid:u.uid,db:h.db,
+      load:()=>tx('files','readonly',s=>s.get(SYNC_KEY)),store:v=>tx('files','readwrite',s=>s.put(v,SYNC_KEY)),
+      read:readState,blob:readBlob,apply:applyState,progress:syncSay,
+      ask:()=>confirm(`Bài nghe trên máy này đang thuộc một tài khoản khác. Gộp vào ${u.email}?`)});
+    if(r.status==='off'){SY.off=true;syncSay('Máy này không đồng bộ bài nghe với tài khoản đang đăng nhập.');}
+    else if(r.status==='later'){syncSay('☁ Sẽ cập nhật bài từ máy khác khi bạn rời ô gõ hoặc phần ôn tập.');syncSoon(5000);}
+    else if(r.failed)syncSay(`⚠ ${r.failed} file nghe chưa tải lên được (mạng yếu hoặc hết dung lượng), sẽ thử lại.`);
+    else syncSay(`☁ Đã đồng bộ lúc ${clock(Date.now())}`);
+  }catch(e){
+    console.error(e);
+    syncSay(/permission.?denied/i.test(`${e&&e.code} ${e&&e.message}`)?'Chưa đồng bộ được: cần dán database.rules.json mới vào Firebase.':'Chưa đồng bộ được, sẽ thử lại khi bạn mở lại trang.');
+  }finally{
+    SY.running=false;if(SY.again){SY.again=false;syncSoon();}
+  }
+}
+
 /* ---------- sao lưu ---------- */
 const toURL=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b);});
 async function backup(){
@@ -531,7 +641,7 @@ async function restoreAll(data,files){
     const o=Object.assign({},c,{wav:files[c.wav]});
     await tx('cards','readwrite',s=>s.put(o));cards.push(o);n++;
   }
-  lessons.sort((a,b)=>b.created-a.created);badge();render();
+  lessons.sort((a,b)=>b.created-a.created);badge();render();syncSoon();
   toast(`Đã khôi phục ${added} bài mới, ${n} câu ôn.${merged?` ${merged} bài đã có trên máy được giữ, chỉ bổ sung phần còn thiếu.`:''}`);
 }
 async function restore(f){
@@ -733,7 +843,7 @@ const ACT={play:toggle,slow:()=>setSpeed(-0.1),fast:()=>setSpeed(0.1),
   mark:toggleMark,merge,split,check,edit:editScript,savescript:saveScript,next:()=>move(1),
   filter:()=>{onlyMarked=!onlyMarked;render();},
   forget:()=>{const c=item();if(c&&confirm('Bỏ câu này khỏi danh sách ôn?')){dropCard(c);reset();queue.splice(qi,1);qi=Math.min(qi,queue.length-1);if(qi<0)qi=0;render();}},
-  backup,backupall:backupAll,restore:()=>$('#restore').click(),pdf:openArrange,print:exportPDF,toexport:toExport,tag:tagPicked,unpick:()=>{sel.clear();render();},prevfile:()=>nextFile(-1),nextfile:()=>nextFile(1)};
+  signin:()=>{const h=host();if(h)h.signIn();},backup,backupall:backupAll,restore:()=>$('#restore').click(),pdf:openArrange,print:exportPDF,toexport:toExport,tag:tagPicked,unpick:()=>{sel.clear();render();},prevfile:()=>nextFile(-1),nextfile:()=>nextFile(1)};
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
@@ -795,7 +905,8 @@ document.addEventListener('keydown',e=>{
 
 if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
 window.addEventListener('message',e=>{if(e.source!==window.parent)return;
-  if(e.data==='listen:pause')audio.pause();
+  if(e.data==='listen:sync')syncNow();
+  else if(e.data==='listen:pause')audio.pause();
   else if(e.data==='listen:review'){if(view!=='review')go('review');}
   else if(e.data==='listen:home'){if(view==='review'||view==='help')go('home');}
   else if(e.data&&e.data.view){const [top,bottom]=e.data.view;document.body.style.setProperty('--vtop',top+'px');document.body.style.setProperty('--vbot',bottom+'px');}});
@@ -805,8 +916,9 @@ if(document.body.classList.contains('embed'))new ResizeObserver(()=>parent.postM
   try{
     lessons=(await tx('lessons','readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);
     cards=await tx('cards','readonly',s=>s.getAll());
+    loaded=true;
   }catch(e){fail(e);}
-  render();
+  render();syncSoon(0);
   if(window.parent!==window)window.parent.postMessage({listenReady:true},'*');
 })();
 })();
