@@ -154,7 +154,7 @@ body.embed header>div{display:none}
   #report .teacher>span{min-height:16mm;background:repeating-linear-gradient(transparent 0 7.6mm,#ccc 7.6mm 8mm)}
 }
 </style>
-<link rel="stylesheet" href="levang.css?v=5">
+<link rel="stylesheet" href="levang.css?v=6">
 </head>
 <body>
 <div class="wrap">
@@ -886,6 +886,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='['&&document.body.classList.contains('embed')){e.preventDefault();parent.postMessage({rail:true},'*');return;}
   if(e.key==='?'){go('help');return;}
   if(view==='home'){if(e.key==='Enter'&&t.id==='drop')$('#file').click();if(e.key==='p')openArrange();return;}
   if(view==='arrange'){

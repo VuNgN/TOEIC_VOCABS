@@ -37,6 +37,7 @@
     [":ôn câu sai", "Nghe lại câu đến hạn", "review", ""],
     [":tiến độ", "Streak và XP", "stats", "g p"],
     [":xếp hạng", "Bảng xếp hạng", "rank", ""],
+    [":mục lục", "Thu gọn / mở rộng mục lục", "rail", "["],
     [":sáng tối", "Đổi giao diện sáng/tối", "theme", ""]
   ];
   const HINTS = {
@@ -53,6 +54,20 @@
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const $ = s => document.querySelector(s);
+  /* mục lục thu gọn: nhớ theo từng máy */
+  const RAIL_KEY = "lv-rail";
+  const SHORT = { today: "Nay", vocab: "Từ", read: "Đọc", hear: "Nghe" };
+  let mini = false;
+  try { mini = localStorage.getItem(RAIL_KEY) === "min"; } catch (e) {}
+  const wide = () => { const r = $("#rail"); return !!r && getComputedStyle(r).display !== "none"; };
+  function toggleRail() {
+    if (!wide()) return; /* điện thoại không có mục lục bên trái */
+    mini = !mini;
+    try { localStorage.setItem(RAIL_KEY, mini ? "min" : "full"); } catch (e) {}
+    paint();
+    $("#rail [data-rail]").focus();
+  }
+  const railBtn = () => `<button type="button" class="railbtn" data-rail aria-expanded="${!mini}" aria-controls="rail" aria-label="${mini ? "Mở rộng" : "Thu gọn"} mục lục" title="${mini ? "Mở rộng" : "Thu gọn"} mục lục ( [ )">${mini ? "»" : "«"}</button>`;
   let go = () => {}, login = () => {}, route = "today", who = "", counts = {}, sel = 0, gAt = 0, found = [];
   const btn = (r, label, cls, extra) => `<button type="button" class="${cls}" data-go="${r}"${r === route ? ' aria-current="page"' : ""}>${label}${extra || ""}</button>`;
   const count = r => (counts[r] ? `<small>${counts[r]}</small>` : "");
@@ -60,11 +75,16 @@
 
   function paint() {
     const [, , group, path] = ROUTES[route];
-    $("#rail").innerHTML = brand() +
+    document.body.classList.toggle("rail-min", mini);
+    $("#rail").innerHTML = mini
+      ? railBtn() + `<button type="button" class="mini-brand" data-go="today" aria-label="Vở Nháp, về Hôm nay"><img src="icons/icon.svg" alt=""></button>` +
+        GROUPS.map(g => `<button type="button" class="mini" data-go="${g.items.length ? g.items[0][0] : g.id}" title="${g.name}"${g.id === group ? ' aria-current="page"' : ""}>${SHORT[g.id]}</button>`).join("")
+      : railBtn() + brand() +
       GROUPS.map(g => (g.items.length ? btn(g.items[0][0], g.name, "group").replace(' aria-current="page"', "") : btn(g.id, g.name, "top-item")) +
         g.items.map(([r, l]) => btn(r, `<span>${l}</span>`, "item", count(r))).join("")).join("") +
       `<span class="grow"></span>${btn("stats", "Tiến độ", "foot")}${btn("rank", "Xếp hạng", "foot")}<a class="foot" href="huongdan.html" target="_blank" rel="noopener">Hướng dẫn</a><button type="button" class="foot" data-theme-toggle>Đổi sáng/tối</button><button type="button" class="foot" data-login>${who ? "Tài khoản" : "Đăng nhập Google"}</button>`;
     $("#appbar").innerHTML = brand() + `<span class="sp"></span><button type="button" class="ic" data-go="stats" aria-label="Tiến độ và xếp hạng"${route === "stats" || route === "rank" ? ' aria-current="page"' : ""}>🌱</button><a class="ic" href="huongdan.html" target="_blank" rel="noopener" aria-label="Hướng dẫn">?</a><button type="button" class="ic" data-theme-toggle aria-label="Đổi sáng/tối">◐</button>`;
+    /* thu gọn: mục con hiện thành hàng nút trên đầu trang (#subnav) */
     const g = GROUPS.find(x => x.id === group);
     $("#subnav").innerHTML = g ? g.items.map(([r, l]) => btn(r, l, "")).join("") : "";
     $("#botbar").innerHTML = GROUPS.map(x => `<button type="button" data-go="${x.items.length ? x.items[0][0] : x.id}"${x.id === group ? ' aria-current="page"' : ""}>${x.name}</button>`).join("");
@@ -81,7 +101,7 @@
   function run(c) {
     if (!c) return;
     close();
-    if (c[2] === "theme") root.LVTheme.toggle(); else go(c[2]);
+    if (c[2] === "theme") root.LVTheme.toggle(); else if (c[2] === "rail") toggleRail(); else go(c[2]);
   }
 
   /* -> true nếu đã nuốt phím. Gọi trước mọi phím tắt của từng màn. */
@@ -98,6 +118,7 @@
     const t = e.target || {};
     if (t.tagName === "TEXTAREA" || t.tagName === "SELECT" || (t.tagName === "INPUT" && t.type !== "checkbox" && t.type !== "radio")) return false;
     if (e.key === ":") { e.preventDefault(); open(); return true; }
+    if (e.key === "[" && !e.ctrlKey && !e.metaKey && !e.altKey && wide()) { e.preventDefault(); toggleRail(); return true; }
     const chord = gAt && Date.now() - gAt < 800;
     gAt = 0;
     if (chord) {
@@ -112,9 +133,10 @@
   function init(o) {
     go = o.go; login = o.login;
     document.addEventListener("click", e => {
-      const a = e.target.closest("[data-go],[data-theme-toggle],[data-login]");
+      const a = e.target.closest("[data-go],[data-theme-toggle],[data-login],[data-rail]");
       if (!a || !a.closest("#rail,#appbar,#subnav,#botbar")) return;
-      if (a.hasAttribute("data-theme-toggle")) root.LVTheme.toggle();
+      if (a.hasAttribute("data-rail")) toggleRail();
+      else if (a.hasAttribute("data-theme-toggle")) root.LVTheme.toggle();
       else if (a.hasAttribute("data-login")) login();
       else go(a.dataset.go);
     });
@@ -123,7 +145,7 @@
     paint();
   }
   root.Shell = {
-    init, key,
+    init, key, rail: toggleRail,
     set(r) { route = r; paint(); },
     user(n) { who = n || ""; paint(); },
     counts(c) { Object.assign(counts, c); paint(); },

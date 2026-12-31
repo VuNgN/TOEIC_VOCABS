@@ -65,8 +65,21 @@ body.lv{background:var(--bg) linear-gradient(var(--rule) 1px,transparent 1px) 0 
 .statusline b{background:var(--gold);color:#23242a;align-self:stretch;display:flex;align-items:center;padding:0 16px;font-weight:500}
 .statusline .hints{margin-left:auto;padding-right:16px;display:flex;gap:22px}
 
+.rail .railbtn{align-self:flex-end;flex:none;width:32px;height:28px;margin:-10px -6px 4px 0;border-radius:8px;font:16px var(--f-mono);color:var(--mute)}
+@media (min-width:900px){
+  body.rail-min{--rail:64px}
+  body.rail-min .rail{padding:14px 6px 44px;align-items:stretch;gap:6px}
+  body.rail-min .rail .railbtn{align-self:center;margin:0}
+  .rail .mini-brand{padding:4px 0}.rail .mini-brand img{width:34px;height:34px}
+  .rail .mini{flex:none;font:400 20px/1.3 var(--f-head);padding:8px 0;border-radius:9px}
+  body.rail-min .subnav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  body.rail-min .subnav:empty{display:none}
+  body.rail-min .subnav button{padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:14px}
+  body.rail-min .subnav [aria-current=page]{background:var(--gold);border-color:var(--gold-line);color:var(--on-gold);font-weight:600}
+}
 .appbar,.botbar,.subnav{display:none}
 @media (max-width:899px),(hover:none) and (max-width:1100px){
+  body.rail-min{--rail:0px}
   .lv .page{margin-left:0;padding-bottom:84px}
   .lv .page::before{display:none}
   .lv .wrap{padding:10px 14px 40px}

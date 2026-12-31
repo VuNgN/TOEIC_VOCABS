@@ -10,5 +10,5 @@ test("bảng lệnh tìm được khi gõ không dấu", () => {
 });
 
 test("mọi lệnh đều trỏ tới màn có thật", () => {
-  for (const c of match("")) if (c[2] !== "theme") assert.ok(ROUTES[c[2]], c[0]);
+  for (const c of match("")) if (c[2] !== "theme" && c[2] !== "rail") assert.ok(ROUTES[c[2]], c[0]);
 });

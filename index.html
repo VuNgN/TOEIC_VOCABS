@@ -277,7 +277,7 @@ html{scrollbar-gutter:stable}
 .nbc{padding:14px 16px;margin:10px 0}.nbc input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
 </style>
 <link rel="stylesheet" href="homework.css?v=5">
-<link rel="stylesheet" href="levang.css?v=5">
+<link rel="stylesheet" href="levang.css?v=6">
 </head>
 <body class="lv">
 <nav class="rail" id="rail" aria-label="Mục lục"></nav>
@@ -315,7 +315,7 @@ html{scrollbar-gutter:stable}
 <script src="mock.js?v=2" onerror="void 0"></script>
 <script src="redo.js?v=1" onerror="void 0"></script>
 <script src="firebase-config.js" onerror="void 0"></script>
-<script src="shell.js?v=5"></script>
+<script src="shell.js?v=6"></script>
 <script>
 (function(){
 "use strict";
@@ -1584,6 +1584,7 @@ function tellListen(){const f=$("#listen");if(f.hidden||!f.contentWindow)return;
 window.addEventListener("scroll",tellListen,{passive:true});window.addEventListener("resize",tellListen);
 window.addEventListener("message",e=>{const f=$("#listen"),d=e.data;if(e.source!==f.contentWindow||!d)return;
   if(typeof d.listenDue==="number"){S.listenDue=d.listenDue;Shell.counts({review:d.listenDue});if(S.tab==="today")renderToday();return}
+  if(d.rail){Shell.rail();return}
   if(d.listenView){if(S.tab==="listen"){S.listenView=d.listenView;renderHead();Shell.set(route())}return}
   if(d.listenReady){S.listenReady=true;if(S.tab==="listen")tellView();return}
   if(d.listenHeight>100){f.style.height=d.listenHeight+"px";tellListen()}
@@ -1594,7 +1595,7 @@ window.ListenHost={cfg:!!window.FIREBASE_CONFIG,user:()=>FB.user&&{uid:FB.user.u
   db:{get:p=>slow(cloudDb.get(p)),set:(p,v)=>slow(cloudDb.set(p,v))},
   signIn:async()=>{try{await FB.m.signInWithPopup(FB.auth,new FB.m.GoogleAuthProvider())}catch(e){toast(fbMsg(e))}}};
 function syncListen(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:sync","*")}
-function loadListen(){if(FB.cfg&&!FB.m&&!FB.err)fbInit();const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=19"}
+function loadListen(){if(FB.cfg&&!FB.m&&!FB.err)fbInit();const f=$("#listen");if(!f.getAttribute("src"))f.src="listening.html?embed=1&v=20"}
 /* nạp sẵn sau khi trang hiện xong, bấm vào tab là có ngay */
 window.addEventListener("load",()=>setTimeout(loadListen,300));
 function tellView(){const f=$("#listen");if(S.listenReady&&f.contentWindow)f.contentWindow.postMessage("listen:"+(S.listenView||"home"),"*")}
