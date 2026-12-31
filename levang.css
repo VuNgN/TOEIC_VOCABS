@@ -68,6 +68,9 @@ body.lv{background:var(--bg) linear-gradient(var(--rule) 1px,transparent 1px) 0 
 .rail .railbtn{align-self:flex-end;flex:none;width:32px;height:28px;margin:-10px -6px 4px 0;border-radius:8px;font:16px var(--f-mono);color:var(--mute)}
 @media (min-width:900px){
   body.rail-min{--rail:64px}
+  /* menu đã thu: nội dung giãn theo trang */
+  body.rail-min .wrap,body.rail-min .ex-wrap{max-width:none}
+  body.rail-min .practice{max-width:1080px}
   body.rail-min .rail{padding:14px 6px 44px;align-items:stretch;gap:6px}
   body.rail-min .rail .railbtn{align-self:center;margin:0}
   .rail .mini-brand{padding:4px 0}.rail .mini-brand img{width:34px;height:34px}
@@ -77,6 +80,9 @@ body.lv{background:var(--bg) linear-gradient(var(--rule) 1px,transparent 1px) 0 
   body.rail-min .subnav button{padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:14px}
   body.rail-min .subnav [aria-current=page]{background:var(--gold);border-color:var(--gold-line);color:var(--on-gold);font-weight:600}
 }
+/* trong khung Chữa đề nghe (theme.js gắn lớp vào <html>) */
+html.rail-min body.embed .wrap,html.rail-min body.embed .pickbar{max-width:none}
+html.rail-min body.embed .practice{max-width:1080px}
 .appbar,.botbar,.subnav{display:none}
 @media (max-width:899px),(hover:none) and (max-width:1100px){
   body.rail-min{--rail:0px}

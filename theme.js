@@ -9,6 +9,11 @@
   };
   apply();
   window.addEventListener("storage", e => { if (e.key === KEY) apply(); }); /* khung Chữa nghe đổi theo trang ngoài */
+  if (window.parent !== window) { /* chỉ trong khung */
+    const rail = v => { root.classList.toggle("rail-min", v === "min"); };
+    try { rail(localStorage.getItem("lv-rail")); } catch (e) {}
+    window.addEventListener("storage", e => { if (e.key === "lv-rail") rail(e.newValue); });
+  }
   window.LVTheme = {
     toggle() {
       const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
